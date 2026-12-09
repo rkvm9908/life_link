@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: bloodbank
+      POSTGRES_USER: bloodbank
+      POSTGRES_PASSWORD: bloodbank
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: .
+    environment:
+      SECRET_KEY: dev-only-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://bloodbank:bloodbank@db:5432/bloodbank
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      SECURE_SSL_REDIRECT: "false"
+    ports: ["8000:8000"]
+    depends_on: [db]
+volumes:
+  pgdata:
