@@ -1,3 +1,4 @@
+
 from rest_framework import serializers
 
 from .models import Hospital
@@ -55,3 +56,12 @@ class HospitalSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Phone number is required.")
         return value
+
+
+class HospitalDirectorySerializer(serializers.ModelSerializer):
+    """Expose only the fields needed to select a hospital."""
+
+    class Meta:
+        model = Hospital
+        fields = ["id", "name", "city"]
+        read_only_fields = fields

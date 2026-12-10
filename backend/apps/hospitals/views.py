@@ -1,9 +1,28 @@
-from rest_framework import mixins, viewsets
+
+from rest_framework import generics, mixins, viewsets
+from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import IsStaffOrAdmin
 
 from .models import Hospital
-from .serializers import HospitalSerializer
+from .serializers import (
+    HospitalDirectorySerializer,
+    HospitalSerializer,
+)
+
+
+class HospitalDirectoryView(generics.ListAPIView):
+    serializer_class = HospitalDirectorySerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Hospital.objects.filter(is_active=True)
+
+        city = self.request.query_params.get("city")
+        if city:
+            queryset = queryset.filter(city__iexact=city.strip())
+
+        return queryset.order_by("city", "name")
 
 
 class HospitalViewSet(
