@@ -27,6 +27,8 @@ export interface AuthUser {
   date_joined: string;
 }
 
+export type RegisteredUser = Omit<AuthUser, "date_joined">;
+
 export interface RefreshResponse {
   access: string;
   refresh?: string;

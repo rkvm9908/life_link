@@ -6,6 +6,7 @@ import type {
   AuthUser,
   LoginCredentials,
   RegisterPayload,
+  RegisteredUser,
 } from "../types/auth";
 
 export const authApi = {
@@ -20,8 +21,8 @@ export const authApi = {
     return response.data;
   },
 
-  async register(payload: RegisterPayload): Promise<AuthUser> {
-    const response = await apiClient.post<AuthUser>(
+  async register(payload: RegisterPayload): Promise<RegisteredUser> {
+    const response = await apiClient.post<RegisteredUser>(
       "/auth/register/",
       payload,
     );
