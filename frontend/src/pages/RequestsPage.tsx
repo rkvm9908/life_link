@@ -23,6 +23,7 @@ import {
 import { bloodRequestsApi } from "../api/bloodRequestsApi";
 import { getApiErrorMessage } from "../auth/authErrors";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../providers/ToastProvider";
 import { BLOOD_GROUPS } from "../types/inventory";
 
 import type {
@@ -427,6 +428,7 @@ function RequestCard({
 export function RequestsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
 
   const isStaff = user?.role === "staff" || user?.role === "admin";
   const isRecipient = user?.role === "recipient";
@@ -488,12 +490,23 @@ export function RequestsPage() {
         required_by: getToday(),
         reason: "",
       });
+
       await invalidateRequests();
+      showToast({
+        type: "success",
+        message: "Request submitted successfully.",
+        });
     },
     onError: (error) => {
-      setPageError(
-        getApiErrorMessage(error, "Unable to create the request."),
+      const message = getApiErrorMessage(
+        error,
+        "Unable to create the request.",
       );
+      setPageError(message);
+      showToast({
+        type: "error",
+        message:message,
+        });
     },
   });
 
@@ -521,19 +534,35 @@ export function RequestsPage() {
           return bloodRequestsApi.cancelRequest(request.id);
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
       setPageError("");
       setRejectingRequest(null);
       setRejectionReason("");
+
       await invalidateRequests();
+
+      const messages = {
+        approve: "Request approved successfully.",
+        reject: "Request rejected successfully.",
+        fulfil: "Request fulfilled successfully.",
+        cancel: "Request cancelled successfully.",
+      };
+
+      showToast({
+        type: "success",
+        message: messages[variables.action]
+      });
     },
     onError: (error) => {
-      setPageError(
-        getApiErrorMessage(
-          error,
-          "The request action could not be completed.",
-        ),
+      const message = getApiErrorMessage(
+        error,
+        "The request action could not be completed.",
       );
+      setPageError(message);
+      showToast({
+        type: "error",
+        message: message
+      });
     },
   });
 
@@ -838,7 +867,10 @@ export function RequestsPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  disabled={!requestsQuery.data?.previous || requestsQuery.isFetching}
+                  disabled={
+                    !requestsQuery.data?.previous ||
+                    requestsQuery.isFetching
+                  }
                   onClick={() =>
                     updateFilter("page", Math.max(1, filters.page - 1))
                   }
@@ -850,7 +882,10 @@ export function RequestsPage() {
 
                 <button
                   type="button"
-                  disabled={!requestsQuery.data?.next || requestsQuery.isFetching}
+                  disabled={
+                    !requestsQuery.data?.next ||
+                    requestsQuery.isFetching
+                  }
                   onClick={() => updateFilter("page", filters.page + 1)}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
@@ -915,7 +950,9 @@ export function RequestsPage() {
                         hospital: Number(event.target.value),
                       }))
                     }
-                    disabled={hospitalsQuery.isPending || hospitalsQuery.isError}
+                    disabled={
+                      hospitalsQuery.isPending || hospitalsQuery.isError
+                    }
                     className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50 disabled:bg-slate-50"
                   >
                     <option value="">
@@ -934,7 +971,8 @@ export function RequestsPage() {
 
                 {hospitalsQuery.isError && (
                   <span className="mt-1 block text-xs text-red-600">
-                    Hospital directory could not be loaded. Close and reopen the form to retry.
+                    Hospital directory could not be loaded. Close and reopen
+                    the form to retry.
                   </span>
                 )}
 
@@ -1127,7 +1165,8 @@ export function RequestsPage() {
               Reject request #{rejectingRequest.id}
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              A rejection reason is required and will be visible in the request timeline.
+              A rejection reason is required and will be visible in the request
+              timeline.
             </p>
 
             <form onSubmit={handleReject} className="mt-5 space-y-4">
@@ -1165,7 +1204,9 @@ export function RequestsPage() {
                   }
                   className="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                 >
-                  {workflowMutation.isPending ? "Rejecting..." : "Confirm rejection"}
+                  {workflowMutation.isPending
+                    ? "Rejecting..."
+                    : "Confirm rejection"}
                 </button>
               </div>
             </form>

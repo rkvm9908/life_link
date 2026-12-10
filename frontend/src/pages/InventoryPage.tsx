@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import { useToast } from "../providers/ToastProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
@@ -112,7 +112,7 @@ function StatusBadge({ status }: { status: BloodUnitStatus }) {
 
 export function InventoryPage() {
   const queryClient = useQueryClient();
-
+  const { showToast } = useToast();
   const [filters, setFilters] = useState<InventoryFilters>(initialFilters);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [formError, setFormError] = useState("");
@@ -160,9 +160,16 @@ export function InventoryPage() {
         queryClient.invalidateQueries({ queryKey: ["inventory-expiring"] }),
         queryClient.invalidateQueries({ queryKey: ["public-blood-stock"] }),
       ]);
+
+      showToast({
+        type: "success",
+        message: "Blood unit added successfully.",
+      });
     },
     onError: (error) => {
-      setFormError(getErrorMessage(error));
+      const message = getErrorMessage(error);
+      setFormError(message);
+      showToast({ type: "error", message });
     },
   });
 
@@ -174,13 +181,24 @@ export function InventoryPage() {
       id: number;
       status: BloodUnitStatus;
     }) => inventoryApi.updateStatus(id, status),
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["inventory-units"] }),
         queryClient.invalidateQueries({ queryKey: ["inventory-stock"] }),
         queryClient.invalidateQueries({ queryKey: ["inventory-expiring"] }),
         queryClient.invalidateQueries({ queryKey: ["public-blood-stock"] }),
       ]);
+
+      showToast({
+        type: "success",
+        message: `Blood unit status changed to ${variables.status}.`,
+      });
+    },
+    onError: (error) => {
+      showToast({
+        type: "error",
+        message: getErrorMessage(error),
+      });
     },
   });
 
@@ -207,7 +225,7 @@ export function InventoryPage() {
     setFilters(initialFilters);
   }
 
-  function handleCreate(event: FormEvent<HTMLFormElement>) {
+  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
 

@@ -7,13 +7,16 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   Package,
+  Sun,
   Users,
   X,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
+import { useTheme } from "../providers/ThemeProvider";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -22,6 +25,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const canManageRecords =
@@ -39,26 +43,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       icon: LayoutDashboard,
     },
     ...(canViewRequests
-      ? [
-          {
-            label: "Requests",
-            to: "/requests",
-            icon: ClipboardList,
-          },
-        ]
+      ? [{ label: "Requests", to: "/requests", icon: ClipboardList }]
       : []),
     ...(canManageRecords
       ? [
-          {
-            label: "Donors",
-            to: "/donors",
-            icon: Users,
-          },
-          {
-            label: "Inventory",
-            to: "/inventory",
-            icon: Package,
-          },
+          { label: "Donors", to: "/donors", icon: Users },
+          { label: "Inventory", to: "/inventory", icon: Package },
         ]
       : []),
   ];
@@ -183,11 +173,27 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-            <Activity className="size-3.5 text-slate-500" />
-            <span className="text-xs font-semibold text-slate-600">
-              Signed-in session
-            </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100"
+            >
+              {theme === "dark" ? (
+                <Sun className="size-4" />
+              ) : (
+                <Moon className="size-4" />
+              )}
+            </button>
+
+            <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 sm:flex">
+              <Activity className="size-3.5 text-slate-500" />
+              <span className="text-xs font-semibold text-slate-600">
+                Signed-in session
+              </span>
+            </div>
           </div>
         </header>
 
