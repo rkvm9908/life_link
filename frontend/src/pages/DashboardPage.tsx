@@ -11,6 +11,7 @@ import {
 import { stockApi } from "../api/stockApi";
 import { BLOOD_GROUPS } from "../types/inventory";
 import { useAuth } from "../hooks/useAuth";
+import { InventoryAlertsPanel } from "../components/InventoryAlertsPanel";
 
 function formatUpdatedAt(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -46,6 +47,9 @@ export function DashboardPage() {
   const highestStock = stock
     ? Math.max(1, ...Object.values(stock))
     : 1;
+
+  const canViewInventoryAlerts =
+    user?.role === "admin" || user?.role === "staff";
 
   return (
     <div className="space-y-8">
@@ -101,7 +105,7 @@ export function DashboardPage() {
           </button>
         </section>
       )}
-
+      {canViewInventoryAlerts && <InventoryAlertsPanel />}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
