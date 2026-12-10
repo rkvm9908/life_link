@@ -11,6 +11,7 @@ import {
   Package,
   Sun,
   Users,
+  UserRound,
   X,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -42,6 +43,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       to: "/dashboard",
       icon: LayoutDashboard,
     },
+    ...(user?.role === "donor"
+  ? [{ label: "My Profile", to: "/profile", icon: UserRound }]
+  : []),
     ...(canViewRequests
       ? [{ label: "Requests", to: "/requests", icon: ClipboardList }]
       : []),

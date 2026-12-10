@@ -37,3 +37,12 @@ export interface DonorFilters {
   is_available: string;
   eligible: string;
 }
+
+export interface DonorProfilePayload {
+  blood_group: BloodGroup;
+  date_of_birth: string;
+  weight_kg: string;
+  city: string;
+  pincode: string;
+  is_available: boolean;
+}

@@ -11,6 +11,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RequestsPage } from "./pages/RequestsPage";
+import { DonorProfilePage } from "./pages/DonorProfilePage";
 function App() {
   return (
     <BrowserRouter>
@@ -60,6 +61,16 @@ function App() {
                 }
               />
             </Route>
+            <Route element={<ProtectedRoute allowedRoles={["donor"]} />}>
+                <Route
+                  path="/profile"
+                  element={
+                    <AppLayout>
+                      <DonorProfilePage />
+                    </AppLayout>
+                  }
+                />
+              </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>

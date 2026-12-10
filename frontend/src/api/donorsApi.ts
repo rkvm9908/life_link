@@ -2,6 +2,7 @@ import { apiClient } from "./client";
 import type {
   DonorFilters,
   DonorProfile,
+  DonorProfilePayload,
   PaginatedResponse,
 } from "../types/donors";
 
@@ -33,6 +34,20 @@ export const donorsApi = {
       PaginatedResponse<DonorProfile>
     >("/donors/", { params });
 
+    return response.data;
+  },
+    async getMyProfile(): Promise<DonorProfile> {
+    const response = await apiClient.get<DonorProfile>("/donors/me/");
+    return response.data;
+  },
+
+  async saveMyProfile(
+    payload: DonorProfilePayload,
+  ): Promise<DonorProfile> {
+    const response = await apiClient.put<DonorProfile>(
+      "/donors/me/",
+      payload,
+    );
     return response.data;
   },
 };
