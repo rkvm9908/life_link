@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Users,
   X,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -21,10 +22,8 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
-  }
+  const canManageDonors =
+    user?.role === "admin" || user?.role === "staff";
 
   const navigation = [
     {
@@ -32,7 +31,21 @@ export function AppLayout({ children }: AppLayoutProps) {
       to: "/dashboard",
       icon: LayoutDashboard,
     },
+    ...(canManageDonors
+      ? [
+          {
+            label: "Donors",
+            to: "/donors",
+            icon: Users,
+          },
+        ]
+      : []),
   ];
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen bg-[#f6f7f9] text-slate-900">
@@ -54,6 +67,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <span className="flex size-10 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm shadow-red-200">
             <Droplet className="size-5 fill-current" />
           </span>
+
           <div>
             <p className="text-lg font-bold tracking-tight text-slate-950">
               LifeLink
@@ -62,6 +76,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               Blood bank platform
             </p>
           </div>
+
           <button
             type="button"
             aria-label="Close menu"
@@ -103,6 +118,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-sm font-bold text-red-700">
               {user?.full_name?.charAt(0).toUpperCase() ?? "U"}
             </div>
+
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-slate-900">
                 {user?.full_name}
@@ -146,10 +162,10 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5">
-            <Activity className="size-3.5 text-emerald-600" />
-            <span className="text-xs font-semibold text-emerald-700">
-              System workspace
+          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+            <Activity className="size-3.5 text-slate-500" />
+            <span className="text-xs font-semibold text-slate-600">
+              Signed-in session
             </span>
           </div>
         </header>

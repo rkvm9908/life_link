@@ -1,9 +1,16 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
+import type { UserRole } from "../types/auth";
 
-export function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+interface ProtectedRouteProps {
+  allowedRoles?: UserRole[];
+}
+
+export function ProtectedRoute({
+  allowedRoles,
+}: ProtectedRouteProps) {
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
@@ -14,6 +21,13 @@ export function ProtectedRoute() {
         state={{ from: location.pathname }}
       />
     );
+  }
+
+  if (
+    allowedRoles &&
+    (!user || !allowedRoles.includes(user.role))
+  ) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

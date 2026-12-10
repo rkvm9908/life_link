@@ -4,6 +4,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
+import { DonorsPage } from "./pages/DonorsPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -24,6 +25,17 @@ function App() {
               element={
                 <AppLayout>
                   <DashboardPage />
+                </AppLayout>
+              }
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={["admin", "staff"]} />}>
+            <Route
+              path="/donors"
+              element={
+                <AppLayout>
+                  <DonorsPage />
                 </AppLayout>
               }
             />
