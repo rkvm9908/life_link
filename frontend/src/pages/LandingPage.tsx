@@ -1,6 +1,9 @@
 
 import { ArrowRight, Droplet, HeartPulse, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { stockApi } from "../api/stockApi";
+import { BLOOD_GROUPS } from "../types/inventory";
 
 const highlights = [
   {
@@ -24,6 +27,15 @@ const highlights = [
 ];
 
 export function LandingPage() {
+  const {
+    data: stockData,
+    isPending: stockLoading,
+    isError: stockError,
+  } = useQuery({
+    queryKey: ["public-blood-stock"],
+    queryFn: stockApi.getPublicStock,
+    refetchInterval: 60_000,
+  });
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-white/10">
@@ -108,7 +120,65 @@ export function LandingPage() {
           </span>
         </div>
       </section>
+        <section className="border-t border-white/10 bg-slate-900/80">
+  <div className="mx-auto max-w-7xl px-6 py-16">
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div>
+        <p className="text-sm font-semibold uppercase tracking-widest text-red-400">
+          Live availability
+        </p>
+        <h2 className="mt-3 text-3xl font-bold text-white">
+          Blood stock across LifeLink
+        </h2>
+        <p className="mt-2 text-sm text-slate-400">
+          Current available, non-expired blood units.
+        </p>
+      </div>
 
+      {stockData?.updated_at && (
+        <p className="text-xs text-slate-500">
+          Updated{" "}
+          {new Intl.DateTimeFormat("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }).format(new Date(stockData.updated_at))}
+        </p>
+      )}
+    </div>
+
+    {stockLoading ? (
+      <p className="mt-8 text-slate-400">Loading blood availability...</p>
+    ) : stockError ? (
+      <p role="alert" className="mt-8 text-red-300">
+        Blood stock is temporarily unavailable. Please try again later.
+      </p>
+    ) : (
+      <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {BLOOD_GROUPS.map((group) => (
+          <article
+            key={group}
+            className="rounded-2xl border border-white/10 bg-slate-950 p-5"
+          >
+            <p className="text-sm font-medium text-slate-400">
+              {group} blood
+            </p>
+            <p className="mt-3 text-3xl font-bold text-white">
+              {stockData?.stock[group] ?? 0}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Available units
+            </p>
+          </article>
+        ))}
+      </div>
+    )}
+
+    <p className="mt-6 text-xs leading-5 text-slate-500">
+      Availability refreshes every 60 seconds. Confirm stock with the
+      responsible blood bank before making clinical decisions.
+    </p>
+  </div>
+</section>
       <section
         id="how-it-helps"
         className="border-t border-white/10 bg-slate-900/60"

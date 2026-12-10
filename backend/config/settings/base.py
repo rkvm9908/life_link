@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "apps.hospitals",
     "apps.blood_requests",
     "apps.notifications",
+    "apps.recipients",
 ]
 
 MIDDLEWARE = [

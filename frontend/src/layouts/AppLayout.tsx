@@ -46,6 +46,9 @@ export function AppLayout({ children }: AppLayoutProps) {
     ...(user?.role === "donor"
   ? [{ label: "My Profile", to: "/profile", icon: UserRound }]
   : []),
+  ...(user?.role === "recipient"
+  ? [{ label: "My Profile", to: "/recipient/profile", icon: UserRound }]
+  : []),
     ...(canViewRequests
       ? [{ label: "Requests", to: "/requests", icon: ClipboardList }]
       : []),

@@ -10,7 +10,10 @@ from .models import (
     BloodRequestEvent,
     BloodRequestStatus,
 )
+from django.db.models import Case, IntegerField, Value, When
 
+from apps.inventory.compatibility import can_receive_from
+from apps.inventory.models import BloodComponent
 
 @transaction.atomic
 def approve_request(*, request_id, actor):
@@ -125,6 +128,7 @@ def cancel_request(*, request_id, actor):
     return blood_request
 
 
+
 @transaction.atomic
 def fulfil_request(*, request_id, actor):
     blood_request = (
@@ -153,19 +157,40 @@ def fulfil_request(*, request_id, actor):
 
     today = timezone.localdate()
 
-    # Exact blood-group and component matching is intentional.
-    # Component-specific compatibility rules must be clinically validated
-    # before broader matching is introduced.
+    # RBC compatibility is different from other blood components.
+    # Keep exact matching for components without validated rules.
+    if blood_request.component == BloodComponent.RBC:
+        compatible_groups = can_receive_from(
+            blood_request.blood_group
+        )
+    else:
+        compatible_groups = [blood_request.blood_group]
+
     available_units = (
         BloodUnit.objects
         .select_for_update()
         .filter(
-            blood_group=blood_request.blood_group,
+            blood_group__in=compatible_groups,
             component=blood_request.component,
             status=BloodUnitStatus.AVAILABLE,
             expires_on__gte=today,
         )
-        .order_by("expires_on", "collected_on", "pk")
+        .annotate(
+            group_priority=Case(
+                When(
+                    blood_group=blood_request.blood_group,
+                    then=Value(0),
+                ),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by(
+            "group_priority",
+            "expires_on",
+            "collected_on",
+            "pk",
+        )
     )
 
     newly_allocated = 0
@@ -238,4 +263,5 @@ def fulfil_request(*, request_id, actor):
         action=f"blood_request.{blood_request.status}",
         target=blood_request,
     )
+
     return blood_request

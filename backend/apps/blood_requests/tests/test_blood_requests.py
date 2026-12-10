@@ -797,3 +797,119 @@ def test_fulfilment_creates_audit_event(
         action="fulfilled",
         actor=staff_user,
     ).exists()
+    
+    
+@pytest.mark.django_db
+def test_rbc_request_can_use_compatible_donor_group(
+    client,
+    staff_user,
+    blood_request,
+):
+    # O+ recipient can receive RBC from O- donor.
+    compatible_unit = create_unit(
+        staff_user=staff_user,
+        blood_group="O-",
+        volume_ml=600,
+    )
+
+    blood_request.status = BloodRequestStatus.APPROVED
+    blood_request.save(update_fields=["status"])
+
+    client.force_authenticate(user=staff_user)
+
+    response = client.post(
+        f"/api/v1/blood-requests/{blood_request.pk}/fulfil/"
+    )
+
+    assert response.status_code == 200
+
+    blood_request.refresh_from_db()
+    compatible_unit.refresh_from_db()
+
+    assert blood_request.status == BloodRequestStatus.FULFILLED
+    assert compatible_unit.status == BloodUnitStatus.USED
+
+    allocation = BloodRequestAllocation.objects.get(
+        blood_request=blood_request
+    )
+    assert allocation.blood_unit == compatible_unit
+
+
+@pytest.mark.django_db
+def test_exact_blood_group_is_prioritized_over_compatible_group(
+    client,
+    staff_user,
+    blood_request,
+):
+    # O- expires earlier, but exact O+ match must be allocated first.
+    compatible_unit = create_unit(
+        staff_user=staff_user,
+        blood_group="O-",
+        volume_ml=300,
+        expires_in_days=2,
+    )
+
+    exact_unit = create_unit(
+        staff_user=staff_user,
+        blood_group="O+",
+        volume_ml=300,
+        expires_in_days=20,
+    )
+
+    blood_request.status = BloodRequestStatus.APPROVED
+    blood_request.save(update_fields=["status"])
+
+    client.force_authenticate(user=staff_user)
+
+    response = client.post(
+        f"/api/v1/blood-requests/{blood_request.pk}/fulfil/"
+    )
+
+    assert response.status_code == 200
+
+    allocations = list(
+        BloodRequestAllocation.objects
+        .filter(blood_request=blood_request)
+        .order_by("created_at", "id")
+    )
+
+    assert len(allocations) == 2
+    assert allocations[0].blood_unit == exact_unit
+    assert allocations[1].blood_unit == compatible_unit
+
+
+@pytest.mark.django_db
+def test_plasma_request_requires_exact_blood_group(
+    client,
+    staff_user,
+    recipient_user,
+    hospital,
+):
+    request = BloodRequest.objects.create(
+        requested_by=recipient_user,
+        hospital=hospital,
+        blood_group="O+",
+        component="plasma",
+        requested_volume_ml=300,
+        required_by=timezone.localdate() + timedelta(days=2),
+        status=BloodRequestStatus.APPROVED,
+    )
+
+    # RBC compatibility must not be applied to plasma.
+    create_unit(
+        staff_user=staff_user,
+        blood_group="AB+",
+        component="plasma",
+        volume_ml=300,
+    )
+
+    client.force_authenticate(user=staff_user)
+
+    response = client.post(
+        f"/api/v1/blood-requests/{request.pk}/fulfil/"
+    )
+
+    assert response.status_code == 400
+    assert BloodRequestAllocation.objects.filter(
+        blood_request=request
+    ).count() == 0
