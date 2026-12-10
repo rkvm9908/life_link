@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.hospitals",
     "apps.blood_requests",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -135,3 +136,8 @@ BLOOD_COMPONENT_SHELF_LIFE_DAYS = {
     "platelets": 5,
     "plasma": 365,
 }
+
+LOW_STOCK_THRESHOLD_UNITS = env.int(
+    "LOW_STOCK_THRESHOLD_UNITS",
+    default=5,
+)

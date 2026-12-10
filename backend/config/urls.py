@@ -19,6 +19,6 @@ urlpatterns = [
     path("api/v1/donations/",DonationCreateView.as_view(),name="donation-create",),
     path("api/v1/compatibility/",CompatibilityView.as_view(),name="compatibility",),
     path("api/v1/hospitals/", include("apps.hospitals.urls")),
-    path("api/v1/blood-requests/",include("apps.blood_requests.urls"),
-    ),
+    path("api/v1/blood-requests/",include("apps.blood_requests.urls")),
+    path("api/v1/notifications/", include("apps.notifications.urls")),
 ]
