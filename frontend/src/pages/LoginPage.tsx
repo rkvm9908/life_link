@@ -19,7 +19,7 @@ export function LoginPage() {
 
     try {
       await login({ email: email.trim(), password });
-      navigate("/", { replace: true });
+      navigate("/dashboard", { replace: true });
     } catch (loginError) {
       setError(
         getApiErrorMessage(
