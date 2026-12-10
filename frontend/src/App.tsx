@@ -13,6 +13,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { RequestsPage } from "./pages/RequestsPage";
 import { DonorProfilePage } from "./pages/DonorProfilePage";
 import { RecipientProfilePage } from "./pages/RecipientProfilePage";
+import { HospitalsPage } from "./pages/HospitalsPage";
 
 function App() {
   return (
@@ -83,6 +84,16 @@ function App() {
                     }
                   />
                 </Route>
+                <Route element={<ProtectedRoute allowedRoles={["admin", "staff"]} />}>
+                    <Route
+                      path="/hospitals"
+                      element={
+                        <AppLayout>
+                          <HospitalsPage />
+                        </AppLayout>
+                      }
+                    />
+                  </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>

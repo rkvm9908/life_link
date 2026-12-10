@@ -12,6 +12,7 @@ import {
   Sun,
   Users,
   UserRound,
+  Hospital,
   X,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -53,11 +54,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       ? [{ label: "Requests", to: "/requests", icon: ClipboardList }]
       : []),
     ...(canManageRecords
-      ? [
-          { label: "Donors", to: "/donors", icon: Users },
-          { label: "Inventory", to: "/inventory", icon: Package },
-        ]
-      : []),
+  ? [
+      { label: "Donors", to: "/donors", icon: Users },
+      { label: "Inventory", to: "/inventory", icon: Package },
+      { label: "Hospitals", to: "/hospitals", icon: Hospital },
+    ]
+  : []),
   ];
 
   function handleLogout() {
