@@ -5,7 +5,9 @@ from django.db.models import Count, Sum
 from django.utils import timezone
 
 from django_filters.rest_framework import DjangoFilterBackend
+from django.db import transaction
 
+from apps.core.services import log_audit_event
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -37,8 +39,15 @@ class BloodUnitListCreateView(generics.ListCreateAPIView):
     filter_backends = [DjangoFilterBackend]
     filterset_class = BloodUnitFilter
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        unit = serializer.save(created_by=self.request.user)
+
+        log_audit_event(
+            actor=self.request.user,
+            action="inventory.blood_unit.created",
+            target=unit,
+        )
 
 
 class BloodUnitUpdateView(generics.UpdateAPIView):
@@ -46,6 +55,16 @@ class BloodUnitUpdateView(generics.UpdateAPIView):
     serializer_class = BloodUnitStatusSerializer
     permission_classes = [IsStaffOrAdmin]
     http_method_names = ["patch", "head", "options"]
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        unit = serializer.save()
+
+        log_audit_event(
+            actor=self.request.user,
+            action="inventory.blood_unit.status_updated",
+            target=unit,
+        )
 
 
 class StockView(APIView):
@@ -142,6 +161,7 @@ class ExpiringUnitsView(generics.ListAPIView):
 class DonationCreateView(APIView):
     permission_classes = [IsStaffOrAdmin]
 
+    @transaction.atomic
     def post(self, request):
         input_serializer = DonationCreateSerializer(
             data=request.data
@@ -158,6 +178,17 @@ class DonationCreateView(APIView):
             donated_on=data.get("donated_on"),
         )
 
+        log_audit_event(
+            actor=request.user,
+            action="inventory.blood_unit.created",
+            target=donation.unit,
+        )
+
+        log_audit_event(
+            actor=request.user,
+            action="inventory.donation.recorded",
+            target=donation,
+        )
         output_serializer = DonationSerializer(donation)
 
         return Response(

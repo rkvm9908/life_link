@@ -3,7 +3,9 @@ from rest_framework import generics, mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import IsStaffOrAdmin
+from django.db import transaction
 
+from apps.core.services import log_audit_event
 from .models import Hospital
 from .serializers import (
     HospitalDirectorySerializer,
@@ -53,5 +55,22 @@ class HospitalViewSet(
 
         return queryset
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        hospital = serializer.save(created_by=self.request.user)
+
+        log_audit_event(
+            actor=self.request.user,
+            action="hospital.created",
+            target=hospital,
+        )
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        hospital = serializer.save()
+
+        log_audit_event(
+            actor=self.request.user,
+            action="hospital.updated",
+            target=hospital,
+        )

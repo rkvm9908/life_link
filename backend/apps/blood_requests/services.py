@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
-
+from apps.core.services import log_audit_event
 from apps.inventory.models import BloodUnit, BloodUnitStatus
 
 from .models import (
@@ -44,6 +44,11 @@ def approve_request(*, request_id, actor):
         note="Request approved.",
     )
 
+    log_audit_event(
+        actor=actor,
+        action="blood_request.approved",
+        target=blood_request,
+    )
     return blood_request
 
 
@@ -81,7 +86,11 @@ def reject_request(*, request_id, actor, reason):
         action="rejected",
         note=reason,
     )
-
+    log_audit_event(
+        actor=actor,
+        action="blood_request.rejected",
+        target=blood_request,
+    )
     return blood_request
 
 
@@ -174,6 +183,12 @@ def fulfil_request(*, request_id, actor):
         unit.status = BloodUnitStatus.USED
         unit.save(update_fields=["status", "updated_at"])
 
+        log_audit_event(
+            actor=actor,
+            action="inventory.blood_unit.used",
+            target=unit,
+        )
+
         newly_allocated += unit.volume_ml
         remaining_volume -= unit.volume_ml
 
@@ -218,4 +233,9 @@ def fulfil_request(*, request_id, actor):
         note=event_note,
     )
 
+    log_audit_event(
+        actor=actor,
+        action=f"blood_request.{blood_request.status}",
+        target=blood_request,
+    )
     return blood_request
