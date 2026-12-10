@@ -10,7 +10,7 @@ import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
-
+import { RequestsPage } from "./pages/RequestsPage";
 function App() {
   return (
     <BrowserRouter>
@@ -50,7 +50,16 @@ function App() {
               }
             />
           </Route>
-
+          <Route element={<ProtectedRoute allowedRoles={["admin", "staff", "recipient"]} />}>
+              <Route
+                path="/requests"
+                element={
+                  <AppLayout>
+                    <RequestsPage />
+                  </AppLayout>
+                }
+              />
+            </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>

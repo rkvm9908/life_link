@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import {
   Activity,
+  ClipboardList,
   Droplet,
   LayoutDashboard,
   LogOut,
@@ -26,12 +27,26 @@ export function AppLayout({ children }: AppLayoutProps) {
   const canManageRecords =
     user?.role === "admin" || user?.role === "staff";
 
+  const canViewRequests =
+    user?.role === "admin" ||
+    user?.role === "staff" ||
+    user?.role === "recipient";
+
   const navigation = [
     {
       label: "Overview",
       to: "/dashboard",
       icon: LayoutDashboard,
     },
+    ...(canViewRequests
+      ? [
+          {
+            label: "Requests",
+            to: "/requests",
+            icon: ClipboardList,
+          },
+        ]
+      : []),
     ...(canManageRecords
       ? [
           {
