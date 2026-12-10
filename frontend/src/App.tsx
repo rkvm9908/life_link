@@ -5,6 +5,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AppLayout } from "./layouts/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
 import { DonorsPage } from "./pages/DonorsPage";
+import { InventoryPage } from "./pages/InventoryPage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -36,6 +37,15 @@ function App() {
               element={
                 <AppLayout>
                   <DonorsPage />
+                </AppLayout>
+              }
+            />
+
+            <Route
+              path="/inventory"
+              element={
+                <AppLayout>
+                  <InventoryPage />
                 </AppLayout>
               }
             />

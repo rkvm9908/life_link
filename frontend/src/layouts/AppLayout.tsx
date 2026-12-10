@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
   Users,
   X,
 } from "lucide-react";
@@ -22,7 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const canManageDonors =
+  const canManageRecords =
     user?.role === "admin" || user?.role === "staff";
 
   const navigation = [
@@ -31,12 +32,17 @@ export function AppLayout({ children }: AppLayoutProps) {
       to: "/dashboard",
       icon: LayoutDashboard,
     },
-    ...(canManageDonors
+    ...(canManageRecords
       ? [
           {
             label: "Donors",
             to: "/donors",
             icon: Users,
+          },
+          {
+            label: "Inventory",
+            to: "/inventory",
+            icon: Package,
           },
         ]
       : []),
