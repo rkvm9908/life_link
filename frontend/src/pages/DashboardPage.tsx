@@ -13,6 +13,7 @@ import { BLOOD_GROUPS } from "../types/inventory";
 import { useAuth } from "../hooks/useAuth";
 import { InventoryAlertsPanel } from "../components/InventoryAlertsPanel";
 import { DashboardAnalyticsPanel } from "../components/DashboardAnalyticsPanel";
+import { donorsApi } from "../api/donorsApi";
 
 function formatUpdatedAt(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -35,7 +36,12 @@ export function DashboardPage() {
     queryFn: stockApi.getPublicStock,
     refetchInterval: 60_000,
   });
-
+  const donorSummaryQuery = useQuery({
+    queryKey: ["my-donor-profile"],
+    queryFn: donorsApi.getMyProfile,
+    enabled: user?.role === "donor",
+    retry: 1,
+    });
   const stock = data?.stock;
   const totalUnits = stock
     ? Object.values(stock).reduce((total, units) => total + units, 0)
@@ -191,7 +197,67 @@ export function DashboardPage() {
           </p>
         </article>
       </section>
+{user?.role === "donor" && (
+  <section>
+    <div className="mb-4">
+      <h2 className="text-xl font-bold text-slate-950">
+        Your Donation Summary
+      </h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Your contribution to saving lives.
+      </p>
+    </div>
 
+    {donorSummaryQuery.isPending ? (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[1, 2].map((item) => (
+          <div
+            key={item}
+            className="h-32 animate-pulse rounded-2xl bg-slate-100"
+          />
+        ))}
+      </div>
+    ) : donorSummaryQuery.isError ? (
+      <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
+        Unable to load your donation summary.
+        <button
+          type="button"
+          onClick={() => void donorSummaryQuery.refetch()}
+          className="ml-2 font-semibold underline"
+        >
+          Retry
+        </button>
+      </div>
+    ) : (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-slate-500">
+            Total Donations
+          </p>
+          <p className="mt-3 text-4xl font-bold text-red-600">
+            {donorSummaryQuery.data.total_donations}
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            Successful donations recorded
+          </p>
+        </article>
+
+        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-sm font-medium text-slate-500">
+            Total Blood Donated
+          </p>
+          <p className="mt-3 text-4xl font-bold text-emerald-600">
+            {donorSummaryQuery.data.total_donated_ml.toLocaleString("en-IN")}
+            <span className="ml-2 text-lg">ml</span>
+          </p>
+          <p className="mt-2 text-xs text-slate-500">
+            Total recorded blood volume
+          </p>
+        </article>
+      </div>
+    )}
+  </section>
+)}
       <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
           <div>
@@ -281,7 +347,7 @@ export function DashboardPage() {
           )}
         </div>
       </section>
-
+      
       <p className="text-xs leading-5 text-slate-400">
         Stock figures are informational and reflect available, non-expired
         units reported by the LifeLink API. Confirm availability with the

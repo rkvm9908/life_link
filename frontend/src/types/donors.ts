@@ -11,6 +11,8 @@ export interface DonorProfile {
   blood_group: BloodGroup;
   date_of_birth: string;
   age: number;
+  total_donations: number;
+  total_donated_ml: number;
   weight_kg: string;
   city: string;
   pincode: string;
