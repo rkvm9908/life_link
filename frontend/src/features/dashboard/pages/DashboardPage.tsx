@@ -1,12 +1,20 @@
+
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  AlertCircle,
   Droplet,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
+
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { Badge } from "../../../components/ui/Badge";
+import { PageHeader } from "../../../components/common/PageHeader";
+import { LoadingState } from "../../../components/common/LoadingState";
+import { ErrorState } from "../../../components/common/ErrorState";
+import { EmptyState } from "../../../components/common/EmptyState";
 
 import { stockApi } from "../../inventory/api/stockApi";
 import { BLOOD_GROUPS } from "../../inventory/types/inventory";
@@ -22,6 +30,37 @@ function formatUpdatedAt(value: string) {
   }).format(new Date(value));
 }
 
+const statCards = [
+  {
+    key: "stock",
+    label: "Available units",
+    description: "Available and non-expired units",
+    icon: Droplet,
+    tone: "brand",
+  },
+  {
+    key: "groups",
+    label: "Blood groups in stock",
+    description: "Groups with available stock",
+    icon: Activity,
+    tone: "info",
+  },
+  {
+    key: "role",
+    label: "Your account",
+    description: "Your LifeLink access role",
+    icon: ShieldCheck,
+    tone: "success",
+  },
+  {
+    key: "refresh",
+    label: "Data refresh",
+    description: "Automatic stock refresh interval",
+    icon: TrendingUp,
+    tone: "warning",
+  },
+] as const;
+
 export function DashboardPage() {
   const { user } = useAuth();
 
@@ -36,13 +75,16 @@ export function DashboardPage() {
     queryFn: stockApi.getPublicStock,
     refetchInterval: 60_000,
   });
+
   const donorSummaryQuery = useQuery({
     queryKey: ["my-donor-profile"],
     queryFn: donorsApi.getMyProfile,
     enabled: user?.role === "donor",
     retry: 1,
-    });
+  });
+
   const stock = data?.stock;
+
   const totalUnits = stock
     ? Object.values(stock).reduce((total, units) => total + units, 0)
     : 0;
@@ -58,277 +100,236 @@ export function DashboardPage() {
   const canViewStaffPanels =
     user?.role === "admin" || user?.role === "staff";
 
-  return (
-    <div className="space-y-8">
-      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-semibold text-red-700">
-            OVERVIEW
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-            Good to see you, {user?.full_name?.split(" ")[0]}.
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
-            Here’s the current blood availability snapshot from the LifeLink
-            network.
-          </p>
-        </div>
+  const firstName = user?.full_name?.split(" ")[0] || "there";
 
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
-        >
-          <RefreshCw
-            className={`size-4 ${isFetching ? "animate-spin" : ""}`}
-          />
-          Refresh data
-        </button>
-      </section>
+  return (
+    <div className="space-y-7 sm:space-y-9">
+      <PageHeader
+        eyebrow="Workspace overview"
+        title={`Good to see you, ${firstName}.`}
+        description="Here's the latest blood availability across the LifeLink network."
+        action={
+          <Button
+            variant="outline"
+            onClick={() => void refetch()}
+            loading={isFetching}
+            leftIcon={!isFetching ? <RefreshCw className="size-4" /> : undefined}
+          >
+            Refresh data
+          </Button>
+        }
+      />
 
       {isError && (
-        <section
-          role="alert"
-          className="flex flex-col gap-4 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-600" />
-            <div>
-              <p className="font-semibold text-red-900">
-                Blood stock could not be loaded
-              </p>
-              <p className="mt-1 text-sm text-red-700">
-                Please check your connection or try again in a moment.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
-          >
-            Try again
-          </button>
-        </section>
+        <ErrorState
+          title="Blood stock could not be loaded"
+          message="Please check your connection and try again."
+          onRetry={() => void refetch()}
+        />
       )}
 
       {canViewStaffPanels && (
-        <>
+        <div className="space-y-6">
           <InventoryAlertsPanel />
           <DashboardAnalyticsPanel />
-        </>
+        </div>
       )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Available units
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-700">
-              <Droplet className="size-5" />
-            </span>
-          </div>
-          {isPending ? (
-            <div className="mt-5 h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
-          ) : (
-            <p className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
-              {isError ? "—" : totalUnits.toLocaleString("en-IN")}
-            </p>
-          )}
-          <p className="mt-2 text-xs text-slate-500">
-            Available and non-expired units
-          </p>
-        </article>
+        {statCards.map((item) => {
+          const Icon = item.icon;
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Blood groups in stock
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-              <Activity className="size-5" />
-            </span>
-          </div>
-          {isPending ? (
-            <div className="mt-5 h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
-          ) : (
-            <p className="mt-4 text-3xl font-bold tracking-tight text-slate-950">
-              {isError ? "—" : `${availableGroups} / 8`}
-            </p>
-          )}
-          <p className="mt-2 text-xs text-slate-500">
-            Groups with at least one available unit
-          </p>
-        </article>
+          let value = "—";
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Your account
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <ShieldCheck className="size-5" />
-            </span>
-          </div>
-          <p className="mt-4 text-2xl font-bold capitalize tracking-tight text-slate-950">
-            {user?.role ?? "Member"}
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Your LifeLink access role
-          </p>
-        </article>
+          if (!isError && !isPending) {
+            if (item.key === "stock") {
+              value = totalUnits.toLocaleString("en-IN");
+            } else if (item.key === "groups") {
+              value = `${availableGroups} / 8`;
+            } else if (item.key === "role") {
+              value = user?.role ?? "Member";
+            } else {
+              value = "60 sec";
+            }
+          }
 
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Data refresh
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-              <TrendingUp className="size-5" />
-            </span>
-          </div>
-          <p className="mt-4 text-2xl font-bold tracking-tight text-slate-950">
-            60 sec
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Automatic stock refresh interval
-          </p>
-        </article>
+          return (
+            <Card key={item.key} className="relative overflow-hidden">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-content-secondary">
+                    {item.label}
+                  </p>
+
+                  {isPending && item.key !== "role" && item.key !== "refresh" ? (
+                    <div className="mt-4 h-9 w-24 animate-pulse rounded-lg bg-surface-muted" />
+                  ) : (
+                    <p className="mt-3 truncate text-3xl font-bold capitalize tracking-tight text-content">
+                      {value}
+                    </p>
+                  )}
+                </div>
+
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <Icon className="size-5" />
+                </span>
+              </div>
+
+              <p className="mt-3 text-xs text-content-muted">
+                {item.description}
+              </p>
+            </Card>
+          );
+        })}
       </section>
-{user?.role === "donor" && (
-  <section>
-    <div className="mb-4">
-      <h2 className="text-xl font-bold text-slate-950">
-        Your Donation Summary
-      </h2>
-      <p className="mt-1 text-sm text-slate-500">
-        Your contribution to saving lives.
-      </p>
-    </div>
 
-    {donorSummaryQuery.isPending ? (
-      <div className="grid gap-4 sm:grid-cols-2">
-        {[1, 2].map((item) => (
-          <div
-            key={item}
-            className="h-32 animate-pulse rounded-2xl bg-slate-100"
-          />
-        ))}
-      </div>
-    ) : donorSummaryQuery.isError ? (
-      <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-        Unable to load your donation summary.
-        <button
-          type="button"
-          onClick={() => void donorSummaryQuery.refetch()}
-          className="ml-2 font-semibold underline"
-        >
-          Retry
-        </button>
-      </div>
-    ) : (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Total Donations
-          </p>
-          <p className="mt-3 text-4xl font-bold text-red-600">
-            {donorSummaryQuery.data.total_donations}
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Successful donations recorded
-          </p>
-        </article>
-
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-slate-500">
-            Total Blood Donated
-          </p>
-          <p className="mt-3 text-4xl font-bold text-emerald-600">
-            {donorSummaryQuery.data.total_donated_ml.toLocaleString("en-IN")}
-            <span className="ml-2 text-lg">ml</span>
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Total recorded blood volume
-          </p>
-        </article>
-      </div>
-    )}
-  </section>
-)}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-2 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+      {user?.role === "donor" && (
+        <section className="space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-950">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
+              Your contribution
+            </p>
+            <h2 className="mt-1 text-xl font-bold tracking-tight text-content">
+              Donation summary
+            </h2>
+            <p className="mt-1 text-sm text-content-secondary">
+              Your contribution to saving lives.
+            </p>
+          </div>
+
+          {donorSummaryQuery.isPending ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[1, 2].map((item) => (
+                <Card key={item}>
+                  <div className="h-4 w-28 animate-pulse rounded bg-surface-muted" />
+                  <div className="mt-5 h-9 w-24 animate-pulse rounded bg-surface-muted" />
+                </Card>
+              ))}
+            </div>
+          ) : donorSummaryQuery.isError ? (
+            <ErrorState
+              title="Donation summary unavailable"
+              message="We couldn't load your donation details."
+              onRetry={() => void donorSummaryQuery.refetch()}
+            />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-content-secondary">
+                    Total donations
+                  </p>
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                    <Droplet className="size-5" />
+                  </span>
+                </div>
+                <p className="mt-4 text-4xl font-bold tracking-tight text-content">
+                  {donorSummaryQuery.data.total_donations}
+                </p>
+                <p className="mt-2 text-xs text-content-muted">
+                  Successful donations recorded
+                </p>
+              </Card>
+
+              <Card>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-content-secondary">
+                    Total blood donated
+                  </p>
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
+                    <Activity className="size-5" />
+                  </span>
+                </div>
+                <p className="mt-4 text-4xl font-bold tracking-tight text-content">
+                  {donorSummaryQuery.data.total_donated_ml.toLocaleString("en-IN")}
+                  <span className="ml-2 text-lg font-semibold text-content-secondary">
+                    ml
+                  </span>
+                </p>
+                <p className="mt-2 text-xs text-content-muted">
+                  Total recorded blood volume
+                </p>
+              </Card>
+            </div>
+          )}
+        </section>
+      )}
+
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-outline px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
+              Live inventory
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-content">
               Blood availability
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Current available units by blood group
+            <p className="mt-1 text-sm text-content-secondary">
+              Current available units by blood group.
             </p>
           </div>
 
           {data && (
-            <p className="text-xs text-slate-500">
-              Updated {formatUpdatedAt(data.updated_at)}
-            </p>
+            <div className="flex items-center gap-2">
+              <Badge variant="success" dot>
+                Live data
+              </Badge>
+              <span className="text-xs text-content-muted">
+                Updated {formatUpdatedAt(data.updated_at)}
+              </span>
+            </div>
           )}
         </div>
 
         <div className="p-5 sm:p-7">
           {isPending ? (
-            <div className="grid gap-5 sm:grid-cols-2">
-              {BLOOD_GROUPS.map((group) => (
-                <div key={group} className="animate-pulse space-y-3">
-                  <div className="h-4 w-16 rounded bg-slate-100" />
-                  <div className="h-2.5 rounded-full bg-slate-100" />
-                </div>
-              ))}
-            </div>
+            <LoadingState message="Loading blood availability..." />
           ) : isError ? (
-            <p className="py-8 text-center text-sm text-slate-500">
-              Stock information is temporarily unavailable.
-            </p>
+            <EmptyState
+              title="Stock information unavailable"
+              description="Please refresh the page or try again later."
+              icon={<Droplet className="size-7" />}
+            />
           ) : totalUnits === 0 ? (
-            <div className="py-12 text-center">
-              <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                <Droplet className="size-6" />
-              </span>
-              <h3 className="mt-4 font-semibold text-slate-900">
-                No available stock right now
-              </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                There are currently no non-expired units listed as available.
-              </p>
-            </div>
+            <EmptyState
+              title="No available stock right now"
+              description="There are currently no non-expired units listed as available."
+              icon={<Droplet className="size-7" />}
+            />
           ) : (
             <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
               {BLOOD_GROUPS.map((group) => {
                 const units = stock?.[group] ?? 0;
                 const percentage = (units / highestStock) * 100;
+                const isLow = units > 0 && units <= 5;
 
                 return (
                   <div key={group}>
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-red-50 text-sm font-bold text-red-700">
+                    <div className="mb-2.5 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-sm font-bold text-brand">
                           {group}
                         </span>
-                        <span className="text-sm font-semibold text-slate-700">
-                          {group} blood
-                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-content">
+                            {group} blood
+                          </p>
+                          <p className="text-xs text-content-muted">
+                            {units === 0 ? "Out of stock" : isLow ? "Low availability" : "In stock"}
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-sm font-bold tabular-nums text-slate-900">
-                        {units.toLocaleString("en-IN")}{" "}
-                        <span className="font-normal text-slate-500">
+
+                      <p className="shrink-0 text-sm font-bold tabular-nums text-content">
+                        {units.toLocaleString("en-IN")}
+                        <span className="ml-1 font-normal text-content-muted">
                           units
                         </span>
-                      </span>
+                      </p>
                     </div>
 
                     <div
-                      className="h-2.5 overflow-hidden rounded-full bg-slate-100"
+                      className="h-2.5 overflow-hidden rounded-full bg-surface-muted"
                       role="progressbar"
                       aria-label={`${group} blood stock`}
                       aria-valuemin={0}
@@ -336,7 +337,13 @@ export function DashboardPage() {
                       aria-valuenow={units}
                     >
                       <div
-                        className="h-full rounded-full bg-red-600 transition-all duration-500"
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          units === 0
+                            ? "bg-outline"
+                            : isLow
+                              ? "bg-warning"
+                              : "bg-brand"
+                        }`}
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
@@ -346,12 +353,12 @@ export function DashboardPage() {
             </div>
           )}
         </div>
-      </section>
-      
-      <p className="text-xs leading-5 text-slate-400">
-        Stock figures are informational and reflect available, non-expired
-        units reported by the LifeLink API. Confirm availability with the
-        responsible blood bank before making clinical decisions.
+      </Card>
+
+      <p className="text-xs leading-5 text-content-muted">
+        Stock figures reflect available, non-expired units reported by the
+        LifeLink API. Confirm availability with the responsible blood bank
+        before making clinical decisions.
       </p>
     </div>
   );

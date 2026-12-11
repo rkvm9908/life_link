@@ -1,9 +1,9 @@
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useToast } from "../../../providers/ToastProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
-  AlertCircle,
   AlertTriangle,
   CalendarClock,
   ChevronLeft,
@@ -23,6 +23,14 @@ import type {
   CreateBloodUnitPayload,
   InventoryFilters,
 } from "../types/bloodInventory";
+
+import { PageHeader } from "../../../components/common/PageHeader";
+import { LoadingState } from "../../../components/common/LoadingState";
+import { EmptyState } from "../../../components/common/EmptyState";
+import { ErrorState } from "../../../components/common/ErrorState";
+import { Card } from "../../../components/ui/Card";
+import { Badge } from "../../../components/ui/Badge";
+import { Button } from "../../../components/ui/Button";
 
 const COMPONENTS: { value: BloodComponent; label: string }[] = [
   { value: "whole_blood", label: "Whole blood" },
@@ -48,12 +56,16 @@ const initialFilters: InventoryFilters = {
   expires_after: "",
 };
 
+const fieldClass =
+  "min-h-11 w-full rounded-xl border border-outline bg-surface px-3 py-2.5 text-sm text-content outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10";
+
+const labelClass = "mb-1.5 block text-xs font-semibold text-content-secondary";
+
 function getToday() {
   const date = new Date();
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 }
 
@@ -74,9 +86,7 @@ function getErrorMessage(error: unknown) {
       | undefined;
 
     if (data?.detail) return data.detail;
-    if (data?.non_field_errors?.[0]) {
-      return data.non_field_errors[0];
-    }
+    if (data?.non_field_errors?.[0]) return data.non_field_errors[0];
 
     if (error.response?.status === 400) {
       return "Please check the entered details and try again.";
@@ -91,28 +101,31 @@ function getErrorMessage(error: unknown) {
 }
 
 function StatusBadge({ status }: { status: BloodUnitStatus }) {
-  const styles: Record<BloodUnitStatus, string> = {
-    available: "bg-emerald-50 text-emerald-700",
-    reserved: "bg-blue-50 text-blue-700",
-    used: "bg-slate-100 text-slate-600",
-    expired: "bg-red-50 text-red-700",
-    discarded: "bg-amber-50 text-amber-700",
+  const variants: Record<
+    BloodUnitStatus,
+    "success" | "info" | "neutral" | "danger" | "warning"
+  > = {
+    available: "success",
+    reserved: "info",
+    used: "neutral",
+    expired: "danger",
+    discarded: "warning",
   };
 
-  const label = STATUSES.find((item) => item.value === status)?.label ?? status;
+  const label =
+    STATUSES.find((item) => item.value === status)?.label ?? status;
 
   return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[status]}`}
-    >
+    <Badge variant={variants[status]} dot>
       {label}
-    </span>
+    </Badge>
   );
 }
 
 export function InventoryPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+
   const [filters, setFilters] = useState<InventoryFilters>(initialFilters);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [formError, setFormError] = useState("");
@@ -203,9 +216,11 @@ export function InventoryPage() {
   });
 
   const stock = stockQuery.data;
+
   const totalUnits = stock
     ? Object.values(stock).reduce((sum, item) => sum + item.units, 0)
     : 0;
+
   const totalVolume = stock
     ? Object.values(stock).reduce((sum, item) => sum + item.volume_ml, 0)
     : 0;
@@ -225,7 +240,7 @@ export function InventoryPage() {
     setFilters(initialFilters);
   }
 
-  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+  function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
 
@@ -268,233 +283,246 @@ export function InventoryPage() {
     Boolean(filters.expires_after);
 
   return (
-    <div className="space-y-7">
-      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-semibold text-red-700">OPERATIONS</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-            Blood inventory
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
-            Monitor available units, manage stock records and keep track of
-            upcoming expiry dates.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setFormError("");
-            setShowCreateForm(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-red-100"
-        >
-          <Plus className="size-4" />
-          Add blood unit
-        </button>
-      </section>
+    <div className="space-y-7 sm:space-y-8">
+      <PageHeader
+        eyebrow="Operations"
+        title="Blood inventory"
+        description="Monitor available units, manage stock records and track upcoming expiry dates."
+        action={
+          <Button
+            size="lg"
+            onClick={() => {
+              setFormError("");
+              setShowCreateForm(true);
+            }}
+            leftIcon={<Plus className="size-4" />}
+          >
+            Add blood unit
+          </Button>
+        }
+      />
 
       {stockQuery.isError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          <span>Stock summary could not be loaded.</span>
-          <button
-            type="button"
-            onClick={() => void stockQuery.refetch()}
-            className="font-semibold underline"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorState
+          title="Stock summary could not be loaded"
+          message="Please check your connection and try again."
+          onRetry={() => void stockQuery.refetch()}
+        />
       )}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Available units
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-red-50 text-red-700">
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-content-secondary">
+                Available units
+              </p>
+              <p className="mt-3 text-3xl font-bold tabular-nums text-content">
+                {stockQuery.isPending ? "—" : totalUnits.toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1 text-xs text-content-muted">
+                Non-expired units with available status
+              </p>
+            </div>
+            <span className="flex size-11 items-center justify-center rounded-xl bg-brand-soft text-brand">
               <Package className="size-5" />
             </span>
           </div>
-          <p className="mt-4 text-3xl font-bold tabular-nums text-slate-950">
-            {stockQuery.isPending ? "—" : totalUnits.toLocaleString("en-IN")}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Non-expired units with available status
-          </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-500">
-              Available volume
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-content-secondary">
+                Available volume
+              </p>
+              <p className="mt-3 text-3xl font-bold tabular-nums text-content">
+                {stockQuery.isPending
+                  ? "—"
+                  : `${totalVolume.toLocaleString("en-IN")} ml`}
+              </p>
+              <p className="mt-1 text-xs text-content-muted">
+                Total volume across all blood groups
+              </p>
+            </div>
+            <span className="flex size-11 items-center justify-center rounded-xl bg-info/10 text-info">
               <Droplet className="size-5" />
             </span>
           </div>
-          <p className="mt-4 text-3xl font-bold tabular-nums text-slate-950">
-            {stockQuery.isPending
-              ? "—"
-              : `${totalVolume.toLocaleString("en-IN")} ml`}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Total volume across all blood groups
-          </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-amber-900">
-              Expiring in 7 days
-            </span>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+        <Card className="border-warning/30 bg-warning/5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-content-secondary">
+                Expiring in 7 days
+              </p>
+              <p className="mt-3 text-3xl font-bold tabular-nums text-content">
+                {expiringQuery.isPending
+                  ? "—"
+                  : (expiringQuery.data?.count ?? 0).toLocaleString("en-IN")}
+              </p>
+              <p className="mt-1 text-xs text-content-muted">
+                Available units nearing expiry
+              </p>
+            </div>
+            <span className="flex size-11 items-center justify-center rounded-xl bg-warning/10 text-warning">
               <CalendarClock className="size-5" />
             </span>
           </div>
-          <p className="mt-4 text-3xl font-bold tabular-nums text-amber-950">
-            {expiringQuery.isPending
-              ? "—"
-              : (expiringQuery.data?.count ?? 0).toLocaleString("en-IN")}
-          </p>
-          <p className="mt-1 text-xs text-amber-800">
-            Available units nearing expiry
-          </p>
-        </div>
+        </Card>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <Card>
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-bold text-slate-950">Stock by blood group</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className="font-bold text-content">Stock by blood group</h2>
+            <p className="mt-1 text-xs text-content-muted">
               Only available, non-expired units are included.
             </p>
           </div>
-          <button
-            type="button"
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => void stockQuery.refetch()}
-            disabled={stockQuery.isFetching}
-            className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+            loading={stockQuery.isFetching}
+            leftIcon={!stockQuery.isFetching ? <RefreshCw className="size-3.5" /> : undefined}
           >
-            <RefreshCw
-              className={`size-3.5 ${stockQuery.isFetching ? "animate-spin" : ""}`}
-            />
             Refresh stock
-          </button>
+          </Button>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
-          {BLOOD_GROUPS.map((group) => {
-            const item = stock?.[group];
+        {stockQuery.isError ? (
+          <div className="mt-5">
+            <EmptyState
+              title="Stock breakdown unavailable"
+              description="Try refreshing the stock summary."
+              icon={<Package className="size-7" />}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void stockQuery.refetch()}
+                >
+                  Retry
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+            {BLOOD_GROUPS.map((group) => {
+              const item = stock?.[group];
 
-            return (
-              <div
-                key={group}
-                className="rounded-xl border border-slate-100 bg-slate-50/80 p-4"
-              >
-                <span className="inline-flex rounded-lg bg-red-50 px-2.5 py-1 text-sm font-bold text-red-700">
-                  {group}
-                </span>
-                <p className="mt-3 text-2xl font-bold tabular-nums text-slate-950">
-                  {stockQuery.isPending ? "—" : (item?.units ?? 0)}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {stockQuery.isPending
-                    ? "Loading"
-                    : `${(item?.volume_ml ?? 0).toLocaleString("en-IN")} ml`}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              return (
+                <div
+                  key={group}
+                  className="rounded-xl border border-outline bg-surface-muted/40 p-4 transition hover:border-brand/30"
+                >
+                  <span className="inline-flex rounded-lg bg-brand-soft px-2.5 py-1 text-sm font-bold text-brand">
+                    {group}
+                  </span>
+                  <p className="mt-3 text-2xl font-bold tabular-nums text-content">
+                    {stockQuery.isPending ? "—" : (item?.units ?? 0)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-content-muted">
+                    {stockQuery.isPending
+                      ? "Loading"
+                      : `${(item?.volume_ml ?? 0).toLocaleString("en-IN")} ml`}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
-      <section className="rounded-2xl border border-amber-200 bg-white shadow-sm">
-        <div className="flex items-start gap-3 border-b border-amber-100 px-5 py-5 sm:px-6">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+      <Card padding="none" className="overflow-hidden">
+        <div className="flex items-start gap-3 border-b border-outline px-5 py-5 sm:px-6">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning">
             <AlertTriangle className="size-5" />
           </span>
           <div>
-            <h2 className="font-bold text-slate-950">Expiry watch</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className="font-bold text-content">Expiry watch</h2>
+            <p className="mt-1 text-xs text-content-muted">
               Available units expiring within the next 7 days.
             </p>
           </div>
         </div>
 
         {expiringQuery.isError ? (
-          <div className="px-6 py-8 text-sm text-red-700">
-            Expiry information could not be loaded.
-            <button
-              type="button"
-              onClick={() => void expiringQuery.refetch()}
-              className="ml-2 font-semibold underline"
-            >
-              Retry
-            </button>
+          <div className="p-5">
+            <ErrorState
+              title="Expiry information unavailable"
+              message="We couldn't load upcoming expiry records."
+              onRetry={() => void expiringQuery.refetch()}
+            />
           </div>
         ) : expiringQuery.isPending ? (
-          <div className="space-y-3 p-5">
-            <div className="h-10 animate-pulse rounded-lg bg-slate-100" />
-            <div className="h-10 animate-pulse rounded-lg bg-slate-100" />
-          </div>
+          <LoadingState message="Loading expiry records..." />
         ) : expiringQuery.data.results.length === 0 ? (
-          <p className="px-6 py-8 text-sm text-slate-500">
-            No available units are due to expire in the next 7 days.
-          </p>
+          <div className="p-5">
+            <EmptyState
+              title="No upcoming expiries"
+              description="No available units are due to expire in the next 7 days."
+              icon={<CalendarClock className="size-7" />}
+            />
+          </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-outline">
             {expiringQuery.data.results.map((unit) => (
               <div
                 key={unit.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition hover:bg-surface-muted/40 sm:px-6"
               >
                 <div className="flex items-center gap-3">
-                  <span className="rounded-lg bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+                  <span className="rounded-lg bg-brand-soft px-3 py-2 text-sm font-bold text-brand">
                     {unit.blood_group}
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-content">
                       {unit.volume_ml.toLocaleString("en-IN")} ml ·{" "}
                       {COMPONENTS.find(
                         (component) => component.value === unit.component,
                       )?.label ?? unit.component}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-content-muted">
                       Unit #{unit.id}
                     </p>
                   </div>
                 </div>
-                <p className="text-sm font-semibold text-amber-800">
-                  Expires {formatDate(unit.expires_on)}
-                </p>
+
+                <div className="text-left sm:text-right">
+                  <p className="text-xs text-content-muted">Expiry date</p>
+                  <p className="mt-1 text-sm font-semibold text-warning">
+                    {formatDate(unit.expires_on)}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-          <h2 className="font-bold text-slate-950">Blood unit records</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Search and filter inventory records. Changes are saved to the API.
-          </p>
+      <Card padding="none" className="overflow-hidden">
+        <div className="border-b border-outline px-5 py-5 sm:px-6">
+          <div>
+            <h2 className="font-bold text-content">Blood unit records</h2>
+            <p className="mt-1 text-xs text-content-muted">
+              Search and filter inventory records. Changes are saved to the API.
+            </p>
+          </div>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <label>
-              <span className="sr-only">Blood group filter</span>
+              <span className={labelClass}>Blood group</span>
               <select
                 value={filters.blood_group}
                 onChange={(event) =>
                   updateFilter("blood_group", event.target.value)
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                className={fieldClass}
               >
                 <option value="">All blood groups</option>
                 {BLOOD_GROUPS.map((group) => (
@@ -506,13 +534,13 @@ export function InventoryPage() {
             </label>
 
             <label>
-              <span className="sr-only">Component filter</span>
+              <span className={labelClass}>Component</span>
               <select
                 value={filters.component}
                 onChange={(event) =>
                   updateFilter("component", event.target.value)
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                className={fieldClass}
               >
                 <option value="">All components</option>
                 {COMPONENTS.map((component) => (
@@ -524,13 +552,13 @@ export function InventoryPage() {
             </label>
 
             <label>
-              <span className="sr-only">Status filter</span>
+              <span className={labelClass}>Status</span>
               <select
                 value={filters.status}
                 onChange={(event) =>
                   updateFilter("status", event.target.value)
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                className={fieldClass}
               >
                 <option value="">All statuses</option>
                 {STATUSES.map((status) => (
@@ -542,90 +570,82 @@ export function InventoryPage() {
             </label>
 
             <label>
-              <span className="mb-1.5 block text-xs font-semibold text-slate-500">
-                Expires after
-              </span>
+              <span className={labelClass}>Expires after</span>
               <input
                 type="date"
                 value={filters.expires_after}
                 onChange={(event) =>
                   updateFilter("expires_after", event.target.value)
                 }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                className={fieldClass}
               />
             </label>
 
             <label>
-              <span className="mb-1.5 block text-xs font-semibold text-slate-500">
-                Expires before
-              </span>
+              <span className={labelClass}>Expires before</span>
               <input
                 type="date"
                 value={filters.expires_before}
                 onChange={(event) =>
                   updateFilter("expires_before", event.target.value)
                 }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                className={fieldClass}
               />
             </label>
           </div>
 
           {hasFilters && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={clearFilters}
-              className="mt-3 text-xs font-semibold text-slate-500 underline transition hover:text-red-700"
+              leftIcon={<X className="size-3.5" />}
+              className="mt-3"
             >
               Clear all filters
-            </button>
+            </Button>
           )}
         </div>
 
         {unitsQuery.isError ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center px-6 py-16 text-center"
-          >
-            <AlertCircle className="size-8 text-red-600" />
-            <h3 className="mt-4 font-semibold text-slate-900">
-              Inventory could not be loaded
-            </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Check your connection and try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => void unitsQuery.refetch()}
-              className="mt-5 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800"
-            >
-              Try again
-            </button>
+          <div className="p-5 sm:p-8">
+            <ErrorState
+              title="Inventory could not be loaded"
+              message="Check your connection and try again."
+              onRetry={() => void unitsQuery.refetch()}
+            />
           </div>
         ) : unitsQuery.isPending ? (
-          <div className="space-y-3 p-6">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-12 animate-pulse rounded-lg bg-slate-100"
-              />
-            ))}
-          </div>
+          <LoadingState message="Loading blood unit records..." />
         ) : unitsQuery.data.results.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <Package className="mx-auto size-9 text-slate-300" />
-            <h3 className="mt-4 font-semibold text-slate-900">
-              No inventory records found
-            </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Add a blood unit or adjust your filters.
-            </p>
+          <div className="p-5 sm:p-8">
+            <EmptyState
+              title="No inventory records found"
+              description="Add a blood unit or adjust your filters."
+              icon={<Package className="size-7" />}
+              action={
+                hasFilters ? (
+                  <Button variant="outline" size="sm" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setShowCreateForm(true)}
+                    leftIcon={<Plus className="size-4" />}
+                  >
+                    Add blood unit
+                  </Button>
+                )
+              }
+            />
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1050px] text-left">
-                <thead className="bg-slate-50">
-                  <tr className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <thead className="bg-surface-muted/70">
+                  <tr className="text-xs font-semibold uppercase tracking-wide text-content-muted">
                     <th className="px-6 py-4">Unit</th>
                     <th className="px-4 py-4">Component</th>
                     <th className="px-4 py-4">Volume</th>
@@ -636,36 +656,36 @@ export function InventoryPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-outline">
                   {unitsQuery.data.results.map((unit) => (
                     <tr
                       key={unit.id}
-                      className="transition hover:bg-slate-50/80"
+                      className="transition-colors hover:bg-surface-muted/40"
                     >
                       <td className="px-6 py-4">
-                        <span className="inline-flex rounded-lg bg-red-50 px-3 py-1.5 text-sm font-bold text-red-700">
+                        <span className="inline-flex rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand">
                           {unit.blood_group}
                         </span>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-content-muted">
                           #{unit.id}
                         </p>
                       </td>
 
-                      <td className="px-4 py-4 text-sm font-medium text-slate-700">
+                      <td className="px-4 py-4 text-sm font-medium text-content">
                         {COMPONENTS.find(
                           (component) => component.value === unit.component,
                         )?.label ?? unit.component}
                       </td>
 
-                      <td className="px-4 py-4 text-sm tabular-nums text-slate-700">
+                      <td className="px-4 py-4 text-sm tabular-nums text-content">
                         {unit.volume_ml.toLocaleString("en-IN")} ml
                       </td>
 
-                      <td className="px-4 py-4 text-sm text-slate-600">
+                      <td className="px-4 py-4 text-sm text-content-secondary">
                         {formatDate(unit.collected_on)}
                       </td>
 
-                      <td className="px-4 py-4 text-sm text-slate-600">
+                      <td className="px-4 py-4 text-sm text-content-secondary">
                         {formatDate(unit.expires_on)}
                       </td>
 
@@ -690,13 +710,10 @@ export function InventoryPage() {
                                 status: event.target.value as BloodUnitStatus,
                               })
                             }
-                            className="max-w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-50 disabled:opacity-50"
+                            className="min-h-9 max-w-36 rounded-lg border border-outline bg-surface px-2.5 py-2 text-xs font-medium text-content outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:opacity-50"
                           >
                             {STATUSES.map((status) => (
-                              <option
-                                key={status.value}
-                                value={status.value}
-                              >
+                              <option key={status.value} value={status.value}>
                                 {status.label}
                               </option>
                             ))}
@@ -709,49 +726,52 @@ export function InventoryPage() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <p className="text-xs text-slate-500">
+            <div className="flex flex-col gap-3 border-t border-outline px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="text-xs text-content-muted">
                 Page {filters.page} · {unitsQuery.data.count} total units
                 {unitsQuery.isFetching ? " · Updating..." : ""}
               </p>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={!unitsQuery.data.previous || unitsQuery.isFetching}
                   onClick={() =>
                     updateFilter("page", Math.max(1, filters.page - 1))
                   }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  leftIcon={<ChevronLeft className="size-4" />}
                 >
-                  <ChevronLeft className="size-4" />
                   Previous
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={!unitsQuery.data.next || unitsQuery.isFetching}
                   onClick={() => updateFilter("page", filters.page + 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  rightIcon={<ChevronRight className="size-4" />}
                 >
                   Next
-                  <ChevronRight className="size-4" />
-                </button>
+                </Button>
               </div>
             </div>
           </>
         )}
 
         {statusMutation.isError && (
-          <p role="alert" className="border-t border-red-100 bg-red-50 px-6 py-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="border-t border-danger/20 bg-danger/5 px-5 py-3 text-sm text-danger"
+          >
             {getErrorMessage(statusMutation.error)}
-          </p>
+          </div>
         )}
-      </section>
+      </Card>
 
       {showCreateForm && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
               setShowCreateForm(false);
@@ -762,20 +782,20 @@ export function InventoryPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-unit-title"
-            className="my-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+            className="my-auto w-full max-w-xl rounded-2xl border border-outline bg-surface p-5 shadow-2xl sm:p-7"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-700">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
                   New inventory record
                 </p>
                 <h2
                   id="create-unit-title"
-                  className="mt-2 text-xl font-bold text-slate-950"
+                  className="mt-2 text-xl font-bold text-content"
                 >
                   Add blood unit
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-content-secondary">
                   Register a collected unit in the blood bank inventory.
                 </p>
               </div>
@@ -784,7 +804,7 @@ export function InventoryPage() {
                 type="button"
                 aria-label="Close form"
                 onClick={() => setShowCreateForm(false)}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100"
+                className="rounded-xl p-2 text-content-muted transition hover:bg-surface-muted hover:text-content"
               >
                 <X className="size-5" />
               </button>
@@ -793,9 +813,7 @@ export function InventoryPage() {
             <form onSubmit={handleCreate} className="mt-6 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Blood group
-                  </span>
+                  <span className={labelClass}>Blood group</span>
                   <select
                     required
                     value={form.blood_group}
@@ -805,7 +823,7 @@ export function InventoryPage() {
                         blood_group: event.target.value as CreateBloodUnitPayload["blood_group"],
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                    className={fieldClass}
                   >
                     {BLOOD_GROUPS.map((group) => (
                       <option key={group} value={group}>
@@ -816,9 +834,7 @@ export function InventoryPage() {
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Component
-                  </span>
+                  <span className={labelClass}>Component</span>
                   <select
                     required
                     value={form.component}
@@ -828,7 +844,7 @@ export function InventoryPage() {
                         component: event.target.value as BloodComponent,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                    className={fieldClass}
                   >
                     {COMPONENTS.map((component) => (
                       <option key={component.value} value={component.value}>
@@ -840,9 +856,7 @@ export function InventoryPage() {
               </div>
 
               <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                  Volume (ml)
-                </span>
+                <span className={labelClass}>Volume (ml)</span>
                 <input
                   required
                   type="number"
@@ -855,15 +869,14 @@ export function InventoryPage() {
                       volume_ml: event.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                  className={fieldClass}
+                  placeholder="450"
                 />
               </label>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Collection date
-                  </span>
+                  <span className={labelClass}>Collection date</span>
                   <input
                     required
                     type="date"
@@ -875,14 +888,12 @@ export function InventoryPage() {
                         collected_on: event.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                    className={fieldClass}
                   />
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Expiry date
-                  </span>
+                  <span className={labelClass}>Expiry date</span>
                   <input
                     type="date"
                     min={form.collected_on}
@@ -893,39 +904,38 @@ export function InventoryPage() {
                         expires_on: event.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                    className={fieldClass}
                   />
-                  <span className="mt-1 block text-xs text-slate-500">
+                  <span className="mt-1.5 block text-xs leading-5 text-content-muted">
                     Leave blank to use the backend component shelf-life rule.
                   </span>
                 </label>
               </div>
 
               {formError && (
-                <p
+                <div
                   role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                  className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
                 >
                   {formError}
-                </p>
+                </div>
               )}
 
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-                <button
+              <div className="flex flex-col-reverse gap-3 border-t border-outline pt-5 sm:flex-row sm:justify-end">
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => setShowCreateForm(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   Cancel
-                </button>
-
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={createMutation.isPending}
-                  className="rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  loading={createMutation.isPending}
+                  leftIcon={!createMutation.isPending ? <Plus className="size-4" /> : undefined}
                 >
-                  {createMutation.isPending ? "Saving..." : "Save blood unit"}
-                </button>
+                  Save blood unit
+                </Button>
               </div>
             </form>
           </section>

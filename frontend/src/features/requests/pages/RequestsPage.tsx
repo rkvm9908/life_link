@@ -1,23 +1,11 @@
-import { useState, type FormEvent } from "react";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import {
-  AlertCircle,
-  CalendarDays,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardList,
-  Clock3,
-  Droplet,
-  FilePlus2,
-  Hospital,
-  LoaderCircle,
-  X,
-  XCircle,
+  AlertCircle,CalendarDays, Check,
+  CheckCircle2, ChevronLeft, ChevronRight, Clock3, Droplet,
+  FilePlus2, Layers3, ListFilter, PackageCheck,
+  RotateCcw, ShieldCheck, X, XCircle, Activity,
 } from "lucide-react";
 
 import { bloodRequestsApi } from "../api/bloodRequestsApi";
@@ -35,20 +23,25 @@ import type {
 } from "../types/bloodRequests";
 import type { BloodComponent } from "../../inventory/types/bloodInventory";
 
-const COMPONENTS: {
-  value: BloodComponent;
-  label: string;
-}[] = [
+import { PageHeader } from "../../../components/common/PageHeader";
+import { LoadingState } from "../../../components/common/LoadingState";
+import { EmptyState } from "../../../components/common/EmptyState";
+import { ErrorState } from "../../../components/common/ErrorState";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { Badge } from "../../../components/ui/Badge";
+import { Input } from "../../../components/ui/Input";
+import { Select } from "../../../components/ui/Select";
+import { FormField } from "../../../components/ui/FormField";
+
+const COMPONENTS: { value: BloodComponent; label: string }[] = [
   { value: "whole_blood", label: "Whole blood" },
   { value: "rbc", label: "Red blood cells" },
   { value: "plasma", label: "Plasma" },
   { value: "platelets", label: "Platelets" },
 ];
 
-const STATUS_OPTIONS: {
-  value: RequestStatus;
-  label: string;
-}[] = [
+const STATUS_OPTIONS: { value: RequestStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
   { value: "partially_fulfilled", label: "Partially fulfilled" },
@@ -57,29 +50,36 @@ const STATUS_OPTIONS: {
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const URGENCY_OPTIONS: {
-  value: RequestUrgency;
-  label: string;
-}[] = [
+const URGENCY_OPTIONS: { value: RequestUrgency; label: string }[] = [
   { value: "routine", label: "Routine" },
   { value: "urgent", label: "Urgent" },
   { value: "emergency", label: "Emergency" },
 ];
 
-const initialFilters: RequestFilters = {
+const INITIAL_FILTERS: RequestFilters = {
   page: 1,
   status: "",
   blood_group: "",
   urgency: "",
 };
 
-function getToday(): string {
+const INITIAL_FORM: CreateRequestPayload = {
+  hospital: 0,
+  blood_group: "O+",
+  component: "rbc",
+  requested_volume_ml: 450,
+  urgency: "routine",
+  required_by: getToday(),
+  reason: "",
+};
+
+function getToday() {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0, 10);
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
@@ -87,52 +87,73 @@ function formatDate(value: string): string {
   }).format(new Date(`${value}T00:00:00`));
 }
 
-function formatDateTime(value: string): string {
+function formatDateTime(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
 }
 
-function statusLabel(status: RequestStatus): string {
-  return STATUS_OPTIONS.find((item) => item.value === status)?.label
-    ?? status.replaceAll("_", " ");
+function titleCase(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function StatusBadge({ status }: { status: RequestStatus }) {
-  const styles: Record<RequestStatus, string> = {
-    pending: "bg-amber-50 text-amber-700",
-    approved: "bg-blue-50 text-blue-700",
-    partially_fulfilled: "bg-violet-50 text-violet-700",
-    fulfilled: "bg-emerald-50 text-emerald-700",
-    rejected: "bg-red-50 text-red-700",
-    cancelled: "bg-slate-100 text-slate-600",
+function statusVariant(status: RequestStatus) {
+  const variants: Record<RequestStatus, "warning" | "info" | "success" | "danger" | "neutral" | "brand"> = {
+    pending: "warning",
+    approved: "info",
+    partially_fulfilled: "brand",
+    fulfilled: "success",
+    rejected: "danger",
+    cancelled: "neutral",
+  };
+  return variants[status];
+}
+
+function urgencyVariant(urgency: RequestUrgency) {
+  const variants: Record<RequestUrgency, "neutral" | "warning" | "danger"> = {
+    routine: "neutral",
+    urgent: "warning",
+    emergency: "danger",
+  };
+  return variants[urgency];
+}
+
+function MetricCard({
+  label,
+  value,
+  helper,
+  icon,
+  tone = "brand",
+}: {
+  label: string;
+  value: number | string;
+  helper: string;
+  icon: ReactNode;
+  tone?: "brand" | "warning" | "success";
+}) {
+  const tones = {
+    brand: "bg-brand-soft text-brand",
+    warning: "bg-warning/10 text-warning",
+    success: "bg-success/10 text-success",
   };
 
   return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${styles[status]}`}
-    >
-      {statusLabel(status)}
-    </span>
-  );
-}
-
-function UrgencyBadge({ urgency }: { urgency: RequestUrgency }) {
-  const styles: Record<RequestUrgency, string> = {
-    routine: "bg-slate-100 text-slate-600",
-    urgent: "bg-orange-50 text-orange-700",
-    emergency: "bg-red-50 text-red-700",
-  };
-
-  const label = urgency.charAt(0).toUpperCase() + urgency.slice(1);
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${styles[urgency]}`}
-    >
-      {label}
-    </span>
+    <Card className="relative overflow-hidden">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-content-secondary">{label}</p>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-content tabular-nums">
+            {value}
+          </p>
+          <p className="mt-1 text-xs text-content-muted">{helper}</p>
+        </div>
+        <span className={`flex size-11 items-center justify-center rounded-2xl ${tones[tone]}`}>
+          {icon}
+        </span>
+      </div>
+      <div className="pointer-events-none absolute -bottom-7 -right-5 size-24 rounded-full border-[14px] border-current opacity-[0.035]" />
+    </Card>
   );
 }
 
@@ -152,13 +173,14 @@ function RequestCard({
     request: BloodRequest,
   ) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
   const canCancel =
     !isStaff &&
     request.requested_by === currentUserId &&
     request.status === "pending";
 
   const canReview = isStaff && request.status === "pending";
-
   const canFulfil =
     isStaff &&
     (request.status === "approved" ||
@@ -166,94 +188,91 @@ function RequestCard({
 
   const progress = Math.min(
     100,
-    (request.fulfilled_volume_ml / request.requested_volume_ml) * 100,
+    Math.max(
+      0,
+      (request.fulfilled_volume_ml / request.requested_volume_ml) * 100,
+    ),
   );
 
+  const component =
+    COMPONENTS.find((item) => item.value === request.component)?.label ??
+    request.component;
+
   return (
-    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300">
-      <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-        <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700">
+    <Card padding="none" className="overflow-hidden transition-shadow hover:shadow-md">
+      <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand">
             <Droplet className="size-6" />
-          </span>
+          </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-slate-950">
+              <h3 className="text-lg font-bold text-content">
                 Request #{request.id}
-              </h2>
-              <StatusBadge status={request.status} />
+              </h3>
+              <Badge variant={statusVariant(request.status)} dot>
+                {titleCase(request.status)}
+              </Badge>
             </div>
-
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 truncate text-sm font-medium text-content-secondary">
               {request.hospital_name}
             </p>
-
             {isStaff && (
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-content-muted">
                 Requested by {request.requested_by_name}
               </p>
             )}
           </div>
         </div>
 
-        <UrgencyBadge urgency={request.urgency} />
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+          <Badge variant={urgencyVariant(request.urgency)}>
+            {request.urgency === "emergency" ? "● " : ""}
+            {titleCase(request.urgency)} priority
+          </Badge>
+          <span className="text-xs text-content-muted">
+            Created {formatDate(request.created_at)}
+          </span>
+        </div>
       </div>
 
-      <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
+      <div className="grid grid-cols-2 gap-4 border-y border-outline bg-surface-muted/40 px-5 py-5 sm:grid-cols-4 sm:px-6">
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Blood group
-          </p>
-          <p className="mt-1.5 text-lg font-bold text-slate-950">
-            {request.blood_group}
-          </p>
+          <p className="text-xs font-medium text-content-muted">Blood group</p>
+          <p className="mt-1.5 text-xl font-extrabold text-brand">{request.blood_group}</p>
         </div>
-
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Component
-          </p>
-          <p className="mt-1.5 text-sm font-semibold text-slate-900">
-            {COMPONENTS.find(
-              (item) => item.value === request.component,
-            )?.label ?? request.component}
-          </p>
+          <p className="text-xs font-medium text-content-muted">Component</p>
+          <p className="mt-2 text-sm font-semibold text-content">{component}</p>
         </div>
-
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Requested volume
-          </p>
-          <p className="mt-1.5 text-sm font-semibold text-slate-900">
+          <p className="text-xs font-medium text-content-muted">Requested volume</p>
+          <p className="mt-2 text-sm font-bold text-content tabular-nums">
             {request.requested_volume_ml.toLocaleString("en-IN")} ml
           </p>
         </div>
-
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Required by
-          </p>
-          <p className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <CalendarDays className="size-4 text-slate-400" />
+          <p className="text-xs font-medium text-content-muted">Required by</p>
+          <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-content">
+            <CalendarDays className="size-4 text-content-muted" />
             {formatDate(request.required_by)}
           </p>
         </div>
       </div>
 
-      <div className="px-5 pb-5 sm:px-6">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-500">
-            Fulfilment progress
-          </span>
-          <span className="font-semibold tabular-nums text-slate-800">
-            {request.fulfilled_volume_ml.toLocaleString("en-IN")} /{" "}
-            {request.requested_volume_ml.toLocaleString("en-IN")} ml
-          </span>
+      <div className="px-5 py-5 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-content">Fulfilment progress</p>
+            <p className="mt-0.5 text-xs text-content-muted">
+              {request.fulfilled_volume_ml.toLocaleString("en-IN")} ml allocated
+            </p>
+          </div>
+          <p className="text-sm font-bold text-content tabular-nums">{Math.round(progress)}%</p>
         </div>
-
         <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"
+          className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-muted"
           role="progressbar"
           aria-label={`Request ${request.id} fulfilment`}
           aria-valuemin={0}
@@ -261,167 +280,157 @@ function RequestCard({
           aria-valuenow={request.fulfilled_volume_ml}
         >
           <div
-            className="h-full rounded-full bg-emerald-500 transition-all"
+            className="h-full rounded-full bg-gradient-to-r from-brand to-success transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
+        </div>
+        <div className="mt-2 flex justify-between text-xs text-content-muted">
+          <span>Allocated</span>
+          <span>{request.requested_volume_ml.toLocaleString("en-IN")} ml target</span>
         </div>
       </div>
 
       {request.reason && (
-        <div className="mx-5 mb-5 rounded-xl bg-slate-50 px-4 py-3 sm:mx-6">
-          <p className="text-xs font-semibold text-slate-500">
-            Request reason
+        <div className="mx-5 mb-4 rounded-xl border border-outline bg-surface-muted/40 p-4 sm:mx-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-content-muted">
+            Request notes
           </p>
-          <p className="mt-1 text-sm leading-6 text-slate-700">
-            {request.reason}
-          </p>
+          <p className="mt-1.5 text-sm leading-6 text-content-secondary">{request.reason}</p>
         </div>
       )}
 
       {request.rejection_reason && (
-        <div className="mx-5 mb-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 sm:mx-6">
-          <p className="text-xs font-semibold text-red-700">
-            Rejection reason
-          </p>
-          <p className="mt-1 text-sm text-red-700">
-            {request.rejection_reason}
-          </p>
+        <div className="mx-5 mb-4 rounded-xl border border-danger/20 bg-danger/5 p-4 sm:mx-6">
+          <p className="text-xs font-semibold text-danger">Rejection reason</p>
+          <p className="mt-1.5 text-sm leading-6 text-content">{request.rejection_reason}</p>
         </div>
       )}
 
-      <details className="border-t border-slate-100">
-        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 sm:px-6">
-          View request timeline and allocations
-        </summary>
+      <div className="border-t border-outline">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold text-content-secondary transition hover:bg-surface-muted/50 sm:px-6"
+        >
+          <span className="flex items-center gap-2">
+            <Activity className="size-4 text-brand" />
+            Request activity & allocated units
+          </span>
+          <span className="text-xs font-medium text-brand">
+            {expanded ? "Hide details" : "View details"}
+          </span>
+        </button>
 
-        <div className="grid gap-6 bg-slate-50/70 px-5 py-5 sm:grid-cols-2 sm:px-6">
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-              Timeline
-            </h3>
-
-            {request.events.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                No timeline events available.
-              </p>
-            ) : (
-              <div className="mt-4 space-y-4">
-                {request.events.map((event) => (
-                  <div key={event.id} className="flex gap-3">
-                    <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-slate-500 ring-1 ring-slate-200">
-                      <Clock3 className="size-3.5" />
-                    </span>
-
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold capitalize text-slate-800">
-                        {event.action.replaceAll("_", " ")}
-                      </p>
-                      {event.note && (
-                        <p className="mt-0.5 text-xs leading-5 text-slate-500">
-                          {event.note}
-                        </p>
+        {expanded && (
+          <div className="grid gap-6 border-t border-outline bg-surface-muted/30 px-5 py-5 sm:grid-cols-2 sm:px-6">
+            <div>
+              <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-content-muted">
+                <Clock3 className="size-4" /> Activity timeline
+              </h4>
+              {request.events.length === 0 ? (
+                <p className="mt-4 text-sm text-content-muted">No timeline events available.</p>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  {request.events.map((event, index) => (
+                    <div key={event.id} className="relative flex gap-3">
+                      {index !== request.events.length - 1 && (
+                        <span className="absolute left-3 top-7 h-full w-px bg-outline" />
                       )}
-                      <p className="mt-1 text-xs text-slate-400">
-                        {event.actor_name ?? "System"} ·{" "}
-                        {formatDateTime(event.created_at)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-              Allocated blood units
-            </h3>
-
-            {request.allocations.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                No units allocated yet.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2">
-                {request.allocations.map((allocation) => (
-                  <div
-                    key={allocation.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-slate-800">
-                        Unit #{allocation.blood_unit}
-                      </p>
-                      <span className="text-sm font-bold text-slate-900">
-                        {allocation.allocated_volume_ml} ml
+                      <span className="relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full bg-surface text-brand ring-1 ring-outline">
+                        <Check className="size-3.5" />
                       </span>
+                      <div className="min-w-0 pb-1">
+                        <p className="text-sm font-semibold text-content">{titleCase(event.action)}</p>
+                        {event.note && <p className="mt-1 text-xs leading-5 text-content-secondary">{event.note}</p>}
+                        <p className="mt-1 text-xs text-content-muted">
+                          {event.actor_name ?? "System"} · {formatDateTime(event.created_at)}
+                        </p>
+                      </div>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {allocation.blood_group} · {allocation.component}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      Expires {formatDate(allocation.expires_on)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-content-muted">
+                <Layers3 className="size-4" /> Allocated blood units
+              </h4>
+              {request.allocations.length === 0 ? (
+                <p className="mt-4 text-sm text-content-muted">No units allocated yet.</p>
+              ) : (
+                <div className="mt-4 space-y-2">
+                  {request.allocations.map((allocation) => (
+                    <div key={allocation.id} className="rounded-xl border border-outline bg-surface p-3.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-bold text-content">Unit #{allocation.blood_unit}</p>
+                        <Badge variant="success">{allocation.allocated_volume_ml} ml</Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-content-secondary">
+                        {allocation.blood_group} · {titleCase(allocation.component)}
+                      </p>
+                      <p className="mt-1 text-xs text-content-muted">
+                        Expires {formatDate(allocation.expires_on)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </details>
+        )}
+      </div>
 
       {(canReview || canFulfil || canCancel) && (
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap gap-2 border-t border-outline bg-surface-muted/20 px-5 py-4 sm:px-6">
           {canReview && (
             <>
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<ShieldCheck className="size-4" />}
                 disabled={isWorking}
                 onClick={() => onAction("approve", request)}
-                className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
               >
-                <CheckCircle2 className="size-4" />
-                Approve
-              </button>
-
-              <button
-                type="button"
+                Approve request
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                leftIcon={<XCircle className="size-4" />}
                 disabled={isWorking}
                 onClick={() => onAction("reject", request)}
-                className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
               >
-                <XCircle className="size-4" />
                 Reject
-              </button>
+              </Button>
             </>
           )}
-
           {canFulfil && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon={<PackageCheck className="size-4" />}
               disabled={isWorking}
               onClick={() => onAction("fulfil", request)}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50"
             >
-              <CheckCircle2 className="size-4" />
               Fulfil from stock
-            </button>
+            </Button>
           )}
-
           {canCancel && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<X className="size-4" />}
               disabled={isWorking}
               onClick={() => onAction("cancel", request)}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
             >
-              <X className="size-4" />
               Cancel request
-            </button>
+            </Button>
           )}
         </div>
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -433,22 +442,12 @@ export function RequestsPage() {
   const isStaff = user?.role === "staff" || user?.role === "admin";
   const isRecipient = user?.role === "recipient";
 
-  const [filters, setFilters] = useState<RequestFilters>(initialFilters);
+  const [filters, setFilters] = useState<RequestFilters>(INITIAL_FILTERS);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [rejectingRequest, setRejectingRequest] =
-    useState<BloodRequest | null>(null);
+  const [rejectingRequest, setRejectingRequest] = useState<BloodRequest | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [pageError, setPageError] = useState("");
-
-  const [form, setForm] = useState<CreateRequestPayload>({
-    hospital: 0,
-    blood_group: "O+",
-    component: "rbc",
-    requested_volume_ml: 450,
-    urgency: "routine",
-    required_by: getToday(),
-    reason: "",
-  });
+  const [form, setForm] = useState<CreateRequestPayload>(INITIAL_FORM);
 
   const requestsQuery = useQuery({
     queryKey: ["blood-requests", filters],
@@ -461,52 +460,26 @@ export function RequestsPage() {
     enabled: isRecipient && showCreateForm,
   });
 
-  const invalidateRequests = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: ["blood-requests"],
-    });
-    await queryClient.invalidateQueries({
-      queryKey: ["public-blood-stock"],
-    });
-    await queryClient.invalidateQueries({
-      queryKey: ["inventory-stock"],
-    });
-    await queryClient.invalidateQueries({
-      queryKey: ["inventory-units"],
-    });
-  };
+  async function invalidateRequests() {
+    await queryClient.invalidateQueries({ queryKey: ["blood-requests"] });
+    await queryClient.invalidateQueries({ queryKey: ["public-blood-stock"] });
+    await queryClient.invalidateQueries({ queryKey: ["inventory-stock"] });
+    await queryClient.invalidateQueries({ queryKey: ["inventory-units"] });
+  }
 
   const createMutation = useMutation({
     mutationFn: bloodRequestsApi.createRequest,
     onSuccess: async () => {
       setShowCreateForm(false);
       setPageError("");
-      setForm({
-        hospital: 0,
-        blood_group: "O+",
-        component: "rbc",
-        requested_volume_ml: 450,
-        urgency: "routine",
-        required_by: getToday(),
-        reason: "",
-      });
-
+      setForm({ ...INITIAL_FORM, required_by: getToday() });
       await invalidateRequests();
-      showToast({
-        type: "success",
-        message: "Request submitted successfully.",
-        });
+      showToast({ type: "success", message: "Blood request submitted successfully." });
     },
     onError: (error) => {
-      const message = getApiErrorMessage(
-        error,
-        "Unable to create the request.",
-      );
+      const message = getApiErrorMessage(error, "Unable to create the request.");
       setPageError(message);
-      showToast({
-        type: "error",
-        message:message,
-        });
+      showToast({ type: "error", message });
     },
   });
 
@@ -524,10 +497,7 @@ export function RequestsPage() {
         case "approve":
           return bloodRequestsApi.approveRequest(request.id);
         case "reject":
-          return bloodRequestsApi.rejectRequest(
-            request.id,
-            reason ?? "",
-          );
+          return bloodRequestsApi.rejectRequest(request.id, reason ?? "");
         case "fulfil":
           return bloodRequestsApi.fulfilRequest(request.id);
         case "cancel":
@@ -538,43 +508,25 @@ export function RequestsPage() {
       setPageError("");
       setRejectingRequest(null);
       setRejectionReason("");
-
       await invalidateRequests();
 
       const messages = {
         approve: "Request approved successfully.",
         reject: "Request rejected successfully.",
-        fulfil: "Request fulfilled successfully.",
+        fulfil: "Stock allocation completed successfully.",
         cancel: "Request cancelled successfully.",
       };
-
-      showToast({
-        type: "success",
-        message: messages[variables.action]
-      });
+      showToast({ type: "success", message: messages[variables.action] });
     },
     onError: (error) => {
-      const message = getApiErrorMessage(
-        error,
-        "The request action could not be completed.",
-      );
+      const message = getApiErrorMessage(error, "The request action could not be completed.");
       setPageError(message);
-      showToast({
-        type: "error",
-        message: message
-      });
+      showToast({ type: "error", message });
     },
   });
 
-  function updateFilter<K extends keyof RequestFilters>(
-    key: K,
-    value: RequestFilters[K],
-  ) {
-    setFilters((current) => ({
-      ...current,
-      [key]: value,
-      page: 1,
-    }));
+  function updateFilter<K extends keyof RequestFilters>(key: K, value: RequestFilters[K]) {
+    setFilters((current) => ({ ...current, [key]: value, page: 1 }));
   }
 
   function handleAction(
@@ -582,21 +534,19 @@ export function RequestsPage() {
     request: BloodRequest,
   ) {
     setPageError("");
-
     if (action === "reject") {
       setRejectingRequest(request);
       setRejectionReason("");
       return;
     }
 
-    const confirmation: Record<"approve" | "fulfil" | "cancel", string> = {
+    const messages = {
       approve: `Approve request #${request.id}?`,
       fulfil: `Allocate available stock to request #${request.id}?`,
       cancel: `Cancel request #${request.id}?`,
     };
 
-    if (!window.confirm(confirmation[action])) return;
-
+    if (!window.confirm(messages[action])) return;
     workflowMutation.mutate({ action, request });
   }
 
@@ -605,16 +555,18 @@ export function RequestsPage() {
     setPageError("");
 
     if (!form.hospital) {
-      setPageError("Please select a hospital.");
+      setPageError("Please select a hospital or blood bank.");
       return;
     }
-
+    if (form.requested_volume_ml <= 0) {
+      setPageError("Requested volume must be greater than zero.");
+      return;
+    }
     createMutation.mutate(form);
   }
 
   function handleReject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     if (!rejectingRequest || !rejectionReason.trim()) return;
 
     workflowMutation.mutate({
@@ -625,525 +577,352 @@ export function RequestsPage() {
   }
 
   const requests = requestsQuery.data?.results ?? [];
+  const pendingCount = requests.filter((item) => item.status === "pending").length;
+  const fulfilledCount = requests.filter((item) => item.status === "fulfilled").length;
+  const emergencyCount = requests.filter((item) => item.urgency === "emergency").length;
 
   return (
     <div className="space-y-7">
-      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-sm font-semibold text-red-700">
-            REQUEST MANAGEMENT
-          </p>
+      <PageHeader
+        eyebrow="LIFELINK OPERATIONS"
+        title="Blood requests"
+        description={
+          isStaff
+            ? "Review incoming requests, make decisions and coordinate blood stock allocation."
+            : "Create a blood request and track every update until it is fulfilled."
+        }
+        action={
+          isRecipient ? (
+            <Button
+              size="lg"
+              leftIcon={<FilePlus2 className="size-4" />}
+              onClick={() => {
+                setPageError("");
+                setShowCreateForm(true);
+              }}
+            >
+              New request
+            </Button>
+          ) : undefined
+        }
+      />
 
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-            Blood requests
-          </h1>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Total requests"
+          value={requestsQuery.data?.count ?? "—"}
+          helper="Records returned by the API"
+          icon={<Layers3 className="size-5" />}
+        />
+        <MetricCard
+          label="Pending review"
+          value={requestsQuery.isPending ? "—" : pendingCount}
+          helper="On this page"
+          tone="warning"
+          icon={<Clock3 className="size-5" />}
+        />
+        <MetricCard
+          label="Emergency priority"
+          value={requestsQuery.isPending ? "—" : emergencyCount}
+          helper="On this page"
+          tone="warning"
+          icon={<Activity className="size-5" />}
+        />
+        <MetricCard
+          label="Successfully fulfilled"
+          value={requestsQuery.isPending ? "—" : fulfilledCount}
+          helper="On this page"
+          tone="success"
+          icon={<CheckCircle2 className="size-5" />}
+        />
+      </div>
 
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base">
-            {isStaff
-              ? "Review requests, manage approvals and allocate available blood stock."
-              : "Create a blood request and follow its progress through every stage."}
-          </p>
-        </div>
-
-        {isRecipient && (
-          <button
-            type="button"
-            onClick={() => {
-              setPageError("");
-              setShowCreateForm(true);
-            }}
-            className="inline-flex w-fit items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800"
-          >
-            <FilePlus2 className="size-4" />
-            New blood request
-          </button>
-        )}
-      </section>
-
-      <section className="grid gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Total requests
-            </p>
-            <ClipboardList className="size-5 text-slate-400" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-slate-950">
-            {requestsQuery.data?.count ?? "—"}
-          </p>
-        </article>
-
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Pending on this page
-            </p>
-            <Clock3 className="size-5 text-amber-600" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-slate-950">
-            {requests.filter((item) => item.status === "pending").length}
-          </p>
-        </article>
-
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-slate-500">
-              Fulfilled on this page
-            </p>
-            <CheckCircle2 className="size-5 text-emerald-600" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-slate-950">
-            {requests.filter((item) => item.status === "fulfilled").length}
-          </p>
-        </article>
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <Card>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="font-bold text-slate-900">
-              Filter requests
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Filters are applied by the API.
+            <div className="flex items-center gap-2">
+              <ListFilter className="size-4 text-brand" />
+              <h2 className="font-bold text-content">Find requests</h2>
+            </div>
+            <p className="mt-1 text-xs text-content-muted">
+              Narrow the list by status, blood group or urgency.
             </p>
           </div>
-
           {(filters.status || filters.blood_group || filters.urgency) && (
-            <button
-              type="button"
-              onClick={() => setFilters(initialFilters)}
-              className="w-fit text-sm font-semibold text-red-700 hover:text-red-800"
+            <Button
+              size="sm"
+              variant="ghost"
+              leftIcon={<RotateCcw className="size-3.5" />}
+              onClick={() => setFilters(INITIAL_FILTERS)}
             >
               Clear filters
-            </button>
+            </Button>
           )}
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <label>
-            <span className="sr-only">Request status</span>
-            <select
+          <FormField label="Request status">
+            <Select
               value={filters.status}
               onChange={(event) => updateFilter("status", event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+              options={STATUS_OPTIONS.map((item) => ({ label: item.label, value: item.value }))}
             >
               <option value="">All statuses</option>
-              {STATUS_OPTIONS.map((status) => (
-                <option key={status.value} value={status.value}>
-                  {status.label}
-                </option>
+              {STATUS_OPTIONS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
               ))}
-            </select>
-          </label>
-
-          <label>
-            <span className="sr-only">Blood group</span>
-            <select
+            </Select>
+          </FormField>
+          <FormField label="Blood group">
+            <Select
               value={filters.blood_group}
-              onChange={(event) =>
-                updateFilter("blood_group", event.target.value)
-              }
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+              onChange={(event) => updateFilter("blood_group", event.target.value)}
             >
               <option value="">All blood groups</option>
-              {BLOOD_GROUPS.map((group) => (
-                <option key={group} value={group}>
-                  {group}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <span className="sr-only">Urgency</span>
-            <select
+              {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+            </Select>
+          </FormField>
+          <FormField label="Urgency level">
+            <Select
               value={filters.urgency}
               onChange={(event) => updateFilter("urgency", event.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
             >
-              <option value="">All urgency levels</option>
-              {URGENCY_OPTIONS.map((urgency) => (
-                <option key={urgency.value} value={urgency.value}>
-                  {urgency.label}
-                </option>
+              <option value="">All priorities</option>
+              {URGENCY_OPTIONS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </FormField>
         </div>
-      </section>
+      </Card>
 
       {pageError && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
+        <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 size-5 shrink-0" />
-          <p>{pageError}</p>
-          <button
-            type="button"
-            aria-label="Dismiss error"
-            onClick={() => setPageError("")}
-            className="ml-auto rounded p-1 hover:bg-red-100"
-          >
+          <p className="flex-1">{pageError}</p>
+          <button type="button" aria-label="Dismiss error" onClick={() => setPageError("")}>
             <X className="size-4" />
           </button>
         </div>
       )}
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="font-bold text-slate-950">
-              {isStaff ? "Incoming requests" : "Your requests"}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {requestsQuery.isFetching
-                ? "Updating request records..."
-                : "Request records from the LifeLink API"}
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">
+              {isStaff ? "Staff workspace" : "Personal workspace"}
             </p>
+            <h2 className="mt-1 text-xl font-bold text-content">
+              {isStaff ? "Incoming requests" : "Your request history"}
+            </h2>
           </div>
+          <p className="text-xs text-content-muted">
+            {requestsQuery.isFetching ? "Syncing latest records…" : `${requestsQuery.data?.count ?? 0} records found`}
+          </p>
         </div>
 
-        {requestsQuery.isError ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-14 text-center">
-            <AlertCircle className="mx-auto size-9 text-red-600" />
-            <h3 className="mt-4 font-semibold text-red-900">
-              Requests could not be loaded
-            </h3>
-            <p className="mt-1 text-sm text-red-700">
-              Check your connection and try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => void requestsQuery.refetch()}
-              className="mt-5 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800"
-            >
-              Try again
-            </button>
-          </div>
-        ) : requestsQuery.isPending ? (
-          <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="h-56 animate-pulse rounded-2xl bg-slate-100"
-              />
-            ))}
-          </div>
+        {requestsQuery.isPending ? (
+          <LoadingState message="Loading blood request records…" />
+        ) : requestsQuery.isError ? (
+          <ErrorState
+            title="Requests couldn't be loaded"
+            message="The request service did not respond. Please try again."
+            onRetry={() => void requestsQuery.refetch()}
+          />
         ) : requests.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-              <ClipboardList className="size-7" />
-            </span>
-            <h3 className="mt-4 font-semibold text-slate-900">
-              No requests found
-            </h3>
-            <p className="mt-1 text-sm text-slate-500">
-              {isRecipient
-                ? "Create a request when you need blood support."
-                : "There are no requests matching these filters."}
-            </p>
-          </div>
+          <EmptyState
+            icon={<Droplet className="size-7" />}
+            title="No matching requests"
+            description={
+              isRecipient
+                ? "Your request history will appear here. Create a request when you need blood support."
+                : "There are no requests matching the selected filters."
+            }
+            action={
+              isRecipient ? (
+                <Button onClick={() => setShowCreateForm(true)} leftIcon={<FilePlus2 className="size-4" />}>
+                  Create a request
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <>
-            {requests.map((request) => (
-              <RequestCard
-                key={request.id}
-                request={request}
-                isStaff={isStaff}
-                currentUserId={user?.id}
-                isWorking={workflowMutation.isPending}
-                onAction={handleAction}
-              />
-            ))}
+            <div className="space-y-4">
+              {requests.map((request) => (
+                <RequestCard
+                  key={request.id}
+                  request={request}
+                  isStaff={isStaff}
+                  currentUserId={user?.id}
+                  isWorking={workflowMutation.isPending}
+                  onAction={handleAction}
+                />
+              ))}
+            </div>
 
-            <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center">
-              <p className="text-xs text-slate-500">
-                {requestsQuery.data?.count ?? 0} total records · Page{" "}
-                {filters.page}
+            <Card padding="sm" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-content-muted">
+                Showing page <strong className="text-content">{filters.page}</strong> · {requestsQuery.data?.count ?? 0} total records
               </p>
-
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={
-                    !requestsQuery.data?.previous ||
-                    requestsQuery.isFetching
-                  }
-                  onClick={() =>
-                    updateFilter("page", Math.max(1, filters.page - 1))
-                  }
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<ChevronLeft className="size-4" />}
+                  disabled={!requestsQuery.data?.previous || requestsQuery.isFetching}
+                  onClick={() => updateFilter("page", Math.max(1, filters.page - 1))}
                 >
-                  <ChevronLeft className="size-4" />
                   Previous
-                </button>
-
-                <button
-                  type="button"
-                  disabled={
-                    !requestsQuery.data?.next ||
-                    requestsQuery.isFetching
-                  }
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  rightIcon={<ChevronRight className="size-4" />}
+                  disabled={!requestsQuery.data?.next || requestsQuery.isFetching}
                   onClick={() => updateFilter("page", filters.page + 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
-                  <ChevronRight className="size-4" />
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           </>
         )}
       </section>
 
       {showCreateForm && isRecipient && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+        <div className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-request-title"
-            className="my-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+            className="my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl sm:rounded-3xl sm:p-7"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-700">
-                  New request
-                </p>
-                <h2
-                  id="create-request-title"
-                  className="mt-2 text-xl font-bold text-slate-950"
-                >
+                <Badge variant="brand">NEW BLOOD REQUEST</Badge>
+                <h2 id="create-request-title" className="mt-3 text-2xl font-bold text-content">
                   Request blood support
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Submit the required details for the blood bank to review.
+                <p className="mt-1 text-sm text-content-secondary">
+                  Share the details below so the blood bank can review your request.
                 </p>
               </div>
-
               <button
                 type="button"
                 aria-label="Close form"
                 onClick={() => setShowCreateForm(false)}
-                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                className="rounded-xl p-2 text-content-muted transition hover:bg-surface-muted"
               >
                 <X className="size-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="mt-6 space-y-5">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                  Hospital / blood bank
-                </span>
-
-                <span className="relative block">
-                  <Hospital className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-
-                  <select
-                    required
-                    value={form.hospital || ""}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        hospital: Number(event.target.value),
-                      }))
-                    }
-                    disabled={
-                      hospitalsQuery.isPending || hospitalsQuery.isError
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50 disabled:bg-slate-50"
-                  >
-                    <option value="">
-                      {hospitalsQuery.isPending
-                        ? "Loading hospitals..."
-                        : "Select a hospital"}
-                    </option>
-
-                    {(hospitalsQuery.data?.results ?? []).map((hospital) => (
-                      <option key={hospital.id} value={hospital.id}>
-                        {hospital.name} — {hospital.city}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-
-                {hospitalsQuery.isError && (
-                  <span className="mt-1 block text-xs text-red-600">
-                    Hospital directory could not be loaded. Close and reopen
-                    the form to retry.
-                  </span>
-                )}
-
-                {hospitalsQuery.data?.results.length === 0 && (
-                  <span className="mt-1 block text-xs text-amber-700">
-                    No active hospitals are currently available.
-                  </span>
-                )}
-              </label>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Blood group
-                  </span>
-                  <select
-                    value={form.blood_group}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        blood_group: event.target.value as CreateRequestPayload["blood_group"],
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                  >
-                    {BLOOD_GROUPS.map((group) => (
-                      <option key={group} value={group}>
-                        {group}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Blood component
-                  </span>
-                  <select
-                    value={form.component}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        component: event.target.value as BloodComponent,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                  >
-                    {COMPONENTS.map((component) => (
-                      <option key={component.value} value={component.value}>
-                        {component.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Required volume (ml)
-                  </span>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    value={form.requested_volume_ml}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        requested_volume_ml: Number(event.target.value),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                  />
-                </label>
-
-                <label>
-                  <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Required by
-                  </span>
-                  <input
-                    type="date"
-                    min={getToday()}
-                    required
-                    value={form.required_by}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        required_by: event.target.value,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
-                  />
-                </label>
-              </div>
-
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                  Urgency
-                </span>
-                <select
-                  value={form.urgency}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      urgency: event.target.value as RequestUrgency,
-                    }))
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+              <FormField label="Hospital / blood bank" required>
+                <Select
+                  value={form.hospital ? String(form.hospital) : ""}
+                  onChange={(event) => setForm((current) => ({ ...current, hospital: Number(event.target.value) }))}
+                  disabled={hospitalsQuery.isPending || hospitalsQuery.isError}
                 >
-                  {URGENCY_OPTIONS.map((urgency) => (
-                    <option key={urgency.value} value={urgency.value}>
-                      {urgency.label}
+                  <option value="">
+                    {hospitalsQuery.isPending ? "Loading hospitals…" : "Choose a facility"}
+                  </option>
+                  {(hospitalsQuery.data?.results ?? []).map((hospital) => (
+                    <option key={hospital.id} value={hospital.id}>
+                      {hospital.name} — {hospital.city}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+                {hospitalsQuery.isError && (
+                  <p className="mt-1 text-xs text-danger">Hospital directory could not be loaded. Close and reopen this form to retry.</p>
+                )}
+                {hospitalsQuery.data?.results.length === 0 && (
+                  <p className="mt-1 text-xs text-warning">No active hospitals are currently available.</p>
+                )}
+              </FormField>
 
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                  Reason / additional information
-                </span>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Blood group" required>
+                  <Select
+                    value={form.blood_group}
+                    onChange={(event) => setForm((current) => ({ ...current, blood_group: event.target.value as CreateRequestPayload["blood_group"] }))}
+                  >
+                    {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+                  </Select>
+                </FormField>
+                <FormField label="Blood component" required>
+                  <Select
+                    value={form.component}
+                    onChange={(event) => setForm((current) => ({ ...current, component: event.target.value as BloodComponent }))}
+                  >
+                    {COMPONENTS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  </Select>
+                </FormField>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Required volume (ml)" required>
+                  <Input
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={form.requested_volume_ml}
+                    onChange={(event) => setForm((current) => ({ ...current, requested_volume_ml: Number(event.target.value) }))}
+                  />
+                </FormField>
+                <FormField label="Required by" required>
+                  <Input
+                    type="date"
+                    min={getToday()}
+                    value={form.required_by}
+                    onChange={(event) => setForm((current) => ({ ...current, required_by: event.target.value }))}
+                  />
+                </FormField>
+              </div>
+
+              <FormField label="Urgency level" required>
+                <Select
+                  value={form.urgency}
+                  onChange={(event) => setForm((current) => ({ ...current, urgency: event.target.value as RequestUrgency }))}
+                >
+                  {URGENCY_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                </Select>
+                <p className="mt-1 text-xs text-content-muted">
+                  Choose emergency only when the need is immediate and critical.
+                </p>
+              </FormField>
+
+              <FormField label="Reason / additional information">
                 <textarea
                   rows={3}
+                  maxLength={1000}
                   value={form.reason}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      reason: event.target.value,
-                    }))
-                  }
-                  placeholder="Provide relevant information for the blood bank..."
-                  className="w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                  onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))}
+                  placeholder="Add relevant details that may help the blood bank review your request…"
+                  className="w-full resize-y rounded-xl border border-[var(--control-border)] bg-[var(--control-bg)] px-3 py-3 text-sm text-content outline-none transition placeholder:text-content-muted focus:border-[var(--control-focus)] focus:ring-4 focus:ring-brand/10"
                 />
-              </label>
+                <p className="mt-1 text-right text-xs text-content-muted">{form.reason.length}/1000</p>
+              </FormField>
 
               {pageError && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
+                <p role="alert" className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
                   {pageError}
                 </p>
               )}
 
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateForm(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-
-                <button
+              <div className="flex flex-col-reverse gap-3 border-t border-outline pt-5 sm:flex-row sm:justify-end">
+                <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>
+                  Keep editing later
+                </Button>
+                <Button
                   type="submit"
-                  disabled={
-                    createMutation.isPending ||
-                    hospitalsQuery.isPending ||
-                    (hospitalsQuery.data?.results.length ?? 0) === 0
-                  }
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  loading={createMutation.isPending}
+                  disabled={hospitalsQuery.isPending || (hospitalsQuery.data?.results.length ?? 0) === 0}
+                  leftIcon={<FilePlus2 className="size-4" />}
                 >
-                  {createMutation.isPending && (
-                    <LoaderCircle className="size-4 animate-spin" />
-                  )}
-                  {createMutation.isPending
-                    ? "Submitting..."
-                    : "Submit request"}
-                </button>
+                  Submit request
+                </Button>
               </div>
             </form>
           </section>
@@ -1151,63 +930,43 @@ export function RequestsPage() {
       )}
 
       {rejectingRequest && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="reject-request-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-md rounded-3xl border border-outline bg-surface p-6 shadow-2xl"
           >
-            <h2
-              id="reject-request-title"
-              className="text-xl font-bold text-slate-950"
-            >
-              Reject request #{rejectingRequest.id}
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-danger/10 text-danger">
+              <XCircle className="size-6" />
+            </div>
+            <h2 id="reject-request-title" className="mt-4 text-xl font-bold text-content">
+              Reject request #{rejectingRequest.id}?
             </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              A rejection reason is required and will be visible in the request
-              timeline.
+            <p className="mt-1 text-sm leading-6 text-content-secondary">
+              Provide a clear reason. It will be saved with the request record.
             </p>
 
             <form onSubmit={handleReject} className="mt-5 space-y-4">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
-                  Rejection reason
-                </span>
+              <FormField label="Reason for rejection" required>
                 <textarea
                   required
                   autoFocus
                   rows={4}
+                  maxLength={1000}
                   value={rejectionReason}
-                  onChange={(event) =>
-                    setRejectionReason(event.target.value)
-                  }
-                  placeholder="Explain why this request cannot be approved..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-red-400 focus:ring-4 focus:ring-red-50"
+                  onChange={(event) => setRejectionReason(event.target.value)}
+                  placeholder="Explain why this request cannot be approved…"
+                  className="w-full resize-y rounded-xl border border-[var(--control-border)] bg-[var(--control-bg)] px-3 py-3 text-sm text-content outline-none focus:border-[var(--control-focus)] focus:ring-4 focus:ring-brand/10"
                 />
-              </label>
-
-              <div className="flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRejectingRequest(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Back
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={
-                    !rejectionReason.trim() ||
-                    workflowMutation.isPending
-                  }
-                  className="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-                >
-                  {workflowMutation.isPending
-                    ? "Rejecting..."
-                    : "Confirm rejection"}
-                </button>
+              </FormField>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setRejectingRequest(null)}>
+                  Go back
+                </Button>
+                <Button type="submit" variant="danger" loading={workflowMutation.isPending} disabled={!rejectionReason.trim()}>
+                  Confirm rejection
+                </Button>
               </div>
             </form>
           </section>

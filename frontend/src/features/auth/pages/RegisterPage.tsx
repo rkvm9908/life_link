@@ -1,10 +1,17 @@
 
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  Eye, EyeOff, HeartHandshake, Mail, Phone, ShieldCheck, UserRound,
+} from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
 import { getApiErrorMessage } from "../utils/authErrors";
 import type { RegisterPayload } from "../types/auth";
+import { AuthShell } from "../components/AuthShell";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { FormField } from "../../../components/ui/FormField";
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -17,7 +24,10 @@ export function RegisterPage() {
     role: "donor",
     password: "",
   });
+
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
 
   function updateField<K extends keyof RegisterPayload>(
@@ -31,8 +41,13 @@ export function RegisterPage() {
     event.preventDefault();
     setError("");
 
+    if (form.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
     if (form.password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("The passwords you entered do not match.");
       return;
     }
 
@@ -59,149 +74,166 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 py-12 text-white">
-      <section className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900 p-8 shadow-2xl">
-        <Link to="/" className="text-2xl font-bold tracking-tight">
-          <span className="text-red-400">Life</span>Link
-        </Link>
-
-        <h1 className="mt-8 text-3xl font-bold">Create your account</h1>
-        <p className="mt-2 text-sm text-slate-400">
-          Join LifeLink and become part of the community.
-        </p>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-6 rounded-lg border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
-          >
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-          <div>
-            <label htmlFor="full_name" className="mb-2 block text-sm font-medium">
-              Full name
-            </label>
-            <input
-              id="full_name"
-              type="text"
-              autoComplete="name"
-              required
-              maxLength={150}
-              value={form.full_name}
-              onChange={(event) => updateField("full_name", event.target.value)}
-              placeholder="Your full name"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-red-400"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="register_email" className="mb-2 block text-sm font-medium">
-              Email address
-            </label>
-            <input
-              id="register_email"
-              type="email"
-              autoComplete="email"
-              required
-              value={form.email}
-              onChange={(event) => updateField("email", event.target.value)}
-              placeholder="you@example.com"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-red-400"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="phone" className="mb-2 block text-sm font-medium">
-              Phone number <span className="text-slate-500">(optional)</span>
-            </label>
-            <input
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              value={form.phone}
-              onChange={(event) => updateField("phone", event.target.value)}
-              placeholder="Your phone number"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-red-400"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="role" className="mb-2 block text-sm font-medium">
-              I want to join as
-            </label>
-            <select
-              id="role"
-              value={form.role}
-              onChange={(event) =>
-                updateField("role", event.target.value as "donor" | "recipient")
-              }
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-red-400"
-            >
-              <option value="donor">Blood donor</option>
-              <option value="recipient">Blood recipient</option>
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="register_password"
-              className="mb-2 block text-sm font-medium"
-            >
-              Password
-            </label>
-            <input
-              id="register_password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={form.password}
-              onChange={(event) => updateField("password", event.target.value)}
-              placeholder="Create a strong password"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-red-400"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="confirm_password"
-              className="mb-2 block text-sm font-medium"
-            >
-              Confirm password
-            </label>
-            <input
-              id="confirm_password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder="Enter your password again"
-              className="w-full rounded-lg border border-white/10 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-red-400"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isRegistering}
-            className="w-full rounded-lg bg-red-600 px-5 py-3 font-semibold transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isRegistering ? "Creating account..." : "Create account"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-400">
+    <AuthShell
+      eyebrow="JOIN THE COMMUNITY"
+      title="Your kindness can save a life."
+      description="Create your LifeLink account. Choose how you want to contribute and get connected."
+      footer={
+        <>
           Already have an account?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-red-400 hover:text-red-300"
-          >
-            Log in
+          <Link to="/login" className="font-bold text-brand transition hover:underline">
+            Sign in
           </Link>
+        </>
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
+        >
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Full name" htmlFor="register-name" required>
+          <Input
+            id="register-name"
+            type="text"
+            autoComplete="name"
+            maxLength={150}
+            required
+            value={form.full_name}
+            onChange={(event) => updateField("full_name", event.target.value)}
+            placeholder="Enter your full name"
+            leftIcon={<UserRound className="size-4" />}
+          />
+        </FormField>
+
+        <FormField label="Email address" htmlFor="register-email" required>
+          <Input
+            id="register-email"
+            type="email"
+            autoComplete="email"
+            required
+            value={form.email}
+            onChange={(event) => updateField("email", event.target.value)}
+            placeholder="you@example.com"
+            leftIcon={<Mail className="size-4" />}
+          />
+        </FormField>
+
+        <FormField label="Phone number" htmlFor="register-phone" hint="Optional — helps with account contact.">
+          <Input
+            id="register-phone"
+            type="tel"
+            autoComplete="tel"
+            value={form.phone}
+            onChange={(event) => updateField("phone", event.target.value)}
+            placeholder="Your contact number"
+            leftIcon={<Phone className="size-4" />}
+          />
+        </FormField>
+
+        <FormField label="How would you like to join?" htmlFor="register-role" required>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              aria-pressed={form.role === "donor"}
+              onClick={() => updateField("role", "donor")}
+              className={[
+                "rounded-2xl border p-4 text-left transition-all",
+                form.role === "donor"
+                  ? "border-brand bg-brand-soft ring-2 ring-brand/10"
+                  : "border-outline bg-surface hover:border-brand/40",
+              ].join(" ")}
+            >
+              <span className="flex size-9 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600">
+                <HeartHandshake className="size-5" />
+              </span>
+              <span className="mt-3 block text-sm font-bold text-content">Donor</span>
+              <span className="mt-1 block text-xs leading-5 text-content-muted">
+                I want to donate blood.
+              </span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={form.role === "recipient"}
+              onClick={() => updateField("role", "recipient")}
+              className={[
+                "rounded-2xl border p-4 text-left transition-all",
+                form.role === "recipient"
+                  ? "border-brand bg-brand-soft ring-2 ring-brand/10"
+                  : "border-outline bg-surface hover:border-brand/40",
+              ].join(" ")}
+            >
+              <span className="flex size-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                <ShieldCheck className="size-5" />
+              </span>
+              <span className="mt-3 block text-sm font-bold text-content">Recipient</span>
+              <span className="mt-1 block text-xs leading-5 text-content-muted">
+                I need blood support.
+              </span>
+            </button>
+          </div>
+        </FormField>
+
+        <FormField label="Create password" htmlFor="register-password" required hint="Use at least 8 characters.">
+          <Input
+            id="register-password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={form.password}
+            onChange={(event) => updateField("password", event.target.value)}
+            placeholder="Create a strong password"
+            rightElement={
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((value) => !value)}
+                className="rounded-lg p-1.5 text-content-muted transition hover:bg-surface-muted hover:text-content"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            }
+          />
+        </FormField>
+
+        <FormField label="Confirm password" htmlFor="confirm-password" required>
+          <Input
+            id="confirm-password"
+            type={showConfirmPassword ? "text" : "password"}
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            placeholder="Enter the same password again"
+            rightElement={
+              <button
+                type="button"
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowConfirmPassword((value) => !value)}
+                className="rounded-lg p-1.5 text-content-muted transition hover:bg-surface-muted hover:text-content"
+              >
+                {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            }
+          />
+        </FormField>
+
+        <p className="text-xs leading-5 text-content-muted">
+          By creating an account, you agree to use LifeLink responsibly and provide accurate information.
         </p>
-      </section>
-    </main>
+
+        <Button type="submit" fullWidth size="lg" loading={isRegistering}>
+          Create my account
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
