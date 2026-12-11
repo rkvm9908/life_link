@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
-
+from rest_framework.test import APIClient
 from apps.accounts.models import Role, User
 from apps.donors.models import DonorProfile
 from apps.inventory.models import BloodUnit, Donation
@@ -146,3 +146,98 @@ def test_transaction_rolls_back_if_donation_creation_fails(
     assert BloodUnit.objects.count() == 0
     assert Donation.objects.count() == 0
     assert eligible_donor.last_donation_date is None
+
+
+@pytest.mark.django_db
+def test_donor_can_view_only_own_donation_history(
+    eligible_donor,
+    staff,
+):
+    today = timezone.localdate()
+
+    other_user = User.objects.create_user(
+        email="other-donor@test.com",
+        password="Strong-Test-Pass-123",
+        full_name="Other Donor",
+        role=Role.DONOR,
+    )
+
+    other_donor = DonorProfile.objects.create(
+        user=other_user,
+        blood_group="A+",
+        date_of_birth=today.replace(year=today.year - 25),
+        weight_kg=Decimal("60.00"),
+        city="Chennai",
+        pincode="600002",
+    )
+
+    own_unit = BloodUnit.objects.create(
+        blood_group=eligible_donor.blood_group,
+        component="whole_blood",
+        volume_ml=450,
+        collected_on=today,
+        created_by=staff,
+        donor=eligible_donor,
+    )
+
+    other_unit = BloodUnit.objects.create(
+        blood_group=other_donor.blood_group,
+        component="whole_blood",
+        volume_ml=450,
+        collected_on=today,
+        created_by=staff,
+        donor=other_donor,
+    )
+
+    Donation.objects.create(
+        donor=eligible_donor,
+        unit=own_unit,
+        donated_on=today,
+    )
+
+    Donation.objects.create(
+        donor=other_donor,
+        unit=other_unit,
+        donated_on=today,
+    )
+
+    client = APIClient()
+    client.force_authenticate(eligible_donor.user)
+
+    response = client.get(
+        "/api/v1/inventory/donations/mine/"
+    )
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["results"][0]["donor"] == eligible_donor.pk
+
+
+@pytest.mark.django_db
+def test_recipient_cannot_view_donor_history(db):
+    recipient = User.objects.create_user(
+        email="recipient-history@test.com",
+        password="Strong-Test-Pass-123",
+        full_name="Recipient",
+        role=Role.RECIPIENT,
+    )
+
+    client = APIClient()
+    client.force_authenticate(recipient)
+
+    response = client.get(
+        "/api/v1/inventory/donations/mine/"
+    )
+
+    assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_anonymous_user_cannot_view_donor_history():
+    client = APIClient()
+
+    response = client.get(
+        "/api/v1/inventory/donations/mine/"
+    )
+
+    assert response.status_code == 401

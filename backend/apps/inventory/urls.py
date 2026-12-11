@@ -8,6 +8,7 @@ from .views import (
     PublicStockView,
     ExpiringUnitsView,
     DonationCreateView,
+    DonorDonationHistoryView,
     CompatibilityView,
 )
 
@@ -33,4 +34,19 @@ urlpatterns = [
         ExpiringUnitsView.as_view(),
         name="expiring-units",
     ),
+    path(
+        "donations/",
+        DonationCreateView.as_view(),
+        name="donation-create",
+    ),
+    path(
+        "compatibility/",
+        CompatibilityView.as_view(),
+        name="compatibility",
+    ),
+    path(
+    "donations/mine/",
+    DonorDonationHistoryView.as_view(),
+    name="donor-donation-history",
+),
 ]

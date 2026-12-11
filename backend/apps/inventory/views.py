@@ -1,22 +1,19 @@
 
 from datetime import timedelta
-
 from django.db.models import Count, Sum
 from django.utils import timezone
-
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db import transaction
-
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from apps.accounts.models import Role
+from apps.donors.models import BloodGroup, DonorProfile
 from apps.core.services import log_audit_event
 from rest_framework import generics
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
 from apps.accounts.permissions import IsStaffOrAdmin
-from apps.donors.models import BloodGroup
-
 from .compatibility import can_donate_to, can_receive_from
 from .filters import BloodUnitFilter
 from .models import BloodUnit, BloodUnitStatus, Donation
@@ -196,6 +193,31 @@ class DonationCreateView(APIView):
             status=201,
         )
 
+
+class DonorDonationHistoryView(generics.ListAPIView):
+    serializer_class = DonationSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.role != Role.DONOR:
+            raise PermissionDenied(
+                "Only donors can view their donation history."
+            )
+
+        donor = get_object_or_404(
+            DonorProfile,
+            user=self.request.user,
+        )
+
+        return (
+            Donation.objects
+            .filter(donor=donor)
+            .select_related(
+                "donor__user",
+                "unit",
+            )
+            .order_by("-donated_on", "-created_at")
+        )
 
 class CompatibilityView(APIView):
     permission_classes = [AllowAny]

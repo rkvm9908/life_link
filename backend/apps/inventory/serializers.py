@@ -1,4 +1,6 @@
 
+from datetime import timedelta
+
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -8,6 +10,7 @@ from .models import (
     BloodUnitStatus,
     Donation,
     BloodComponent,
+    get_shelf_life,
 )
 
 
@@ -43,44 +46,53 @@ class BloodUnitSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
+        today = timezone.localdate()
+
         collected_on = attrs.get(
             "collected_on",
-            timezone.localdate(),
+            self.instance.collected_on if self.instance else today,
         )
-        expires_on = attrs.get("expires_on")
-        if not attrs:
-            raise serializers.ValidationError(
-                "Provide a status to update."
-            )
-        if collected_on > timezone.localdate():
+
+        expires_on = attrs.get(
+            "expires_on",
+            self.instance.expires_on if self.instance else None,
+        )
+
+        component = attrs.get(
+            "component",
+            self.instance.component if self.instance else None,
+        )
+
+        if collected_on > today:
             raise serializers.ValidationError({
                 "collected_on": "Collection date cannot be in the future."
             })
 
-        if expires_on is None:
-            from datetime import timedelta
-            from .models import get_shelf_life
+        if expires_on is None and component:
+            expires_on = collected_on + timedelta(
+                days=get_shelf_life(component)
+            )
+            attrs["expires_on"] = expires_on
 
-            component = attrs.get("component")
-
-            if component:
-                attrs["expires_on"] = (
-                    collected_on
-                    + timedelta(days=get_shelf_life(component))
-                )
-
-        elif expires_on <= collected_on:
+        if expires_on and expires_on <= collected_on:
             raise serializers.ValidationError({
                 "expires_on": "Expiry must be after collection date."
             })
 
-        donor = attrs.get("donor")
+        donor = attrs.get(
+            "donor",
+            self.instance.donor if self.instance else None,
+        )
 
-        if donor and "blood_group" in attrs:
-            if donor.blood_group != attrs["blood_group"]:
-                raise serializers.ValidationError({
-                    "donor": "Blood group must match donor profile."
-                })
+        blood_group = attrs.get(
+            "blood_group",
+            self.instance.blood_group if self.instance else None,
+        )
+
+        if donor and blood_group and donor.blood_group != blood_group:
+            raise serializers.ValidationError({
+                "donor": "Blood group must match donor profile."
+            })
 
         return attrs
 
@@ -95,8 +107,39 @@ class BloodUnitStatusSerializer(serializers.ModelSerializer):
         fields = ("status",)
 
     def validate_status(self, value):
-        if value not in BloodUnitStatus.values:
-            raise serializers.ValidationError("Invalid status.")
+        unit = self.instance
+        today = timezone.localdate()
+
+        terminal_statuses = {
+            BloodUnitStatus.USED,
+            BloodUnitStatus.EXPIRED,
+            BloodUnitStatus.DISCARDED,
+        }
+
+        if unit.status in terminal_statuses:
+            raise serializers.ValidationError(
+                "This blood unit has a final status and cannot be changed."
+            )
+
+        if value == unit.status:
+            return value
+
+        if value in (
+            BloodUnitStatus.RESERVED,
+            BloodUnitStatus.USED,
+        ) and unit.expires_on < today:
+            raise serializers.ValidationError(
+                "Expired blood units cannot be reserved or used."
+            )
+
+        if (
+            value == BloodUnitStatus.EXPIRED
+            and unit.expires_on >= today
+        ):
+            raise serializers.ValidationError(
+                "A blood unit cannot be marked expired before its expiry date."
+            )
+
         return value
 
 
