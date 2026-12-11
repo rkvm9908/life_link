@@ -1,5 +1,5 @@
 import "./RecipientProfilePage.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 
@@ -19,7 +19,8 @@ export function RecipientProfilePage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
-  const [form, setForm] = useState<RecipientProfilePayload>(EMPTY_FORM);
+  const [formOverride, setFormOverride] =
+  useState<RecipientProfilePayload | null>(null);
   const [pageError, setPageError] = useState("");
 
   const profileQuery = useQuery({
@@ -33,21 +34,27 @@ export function RecipientProfilePage() {
     },
   });
 
-  useEffect(() => {
-    if (profileQuery.data) {
-      setForm({
-        date_of_birth: profileQuery.data.date_of_birth ?? "",
-        address: profileQuery.data.address,
-        city: profileQuery.data.city,
-        pincode: profileQuery.data.pincode,
-      });
+ const initialForm: RecipientProfilePayload = profileQuery.data
+  ? {
+      date_of_birth: profileQuery.data.date_of_birth ?? "",
+      address: profileQuery.data.address,
+      city: profileQuery.data.city,
+      pincode: profileQuery.data.pincode,
     }
-  }, [profileQuery.data]);
+  : EMPTY_FORM;
+
+  const form = formOverride ?? initialForm;
 
   const saveMutation = useMutation({
     mutationFn: recipientApi.saveMyProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData(["my-recipient-profile"], profile);
+      setFormOverride({
+        date_of_birth: profile.date_of_birth ?? "",
+        address: profile.address,
+        city: profile.city,
+        pincode: profile.pincode,
+      });
       setPageError("");
       showToast({
         type: "success",
@@ -69,7 +76,7 @@ export function RecipientProfilePage() {
     field: K,
     value: RecipientProfilePayload[K],
   ) {
-    setForm((current) => ({ ...current, [field]: value }));
+    setFormOverride((current) => ({...(current ?? initialForm),[field]: value,}));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

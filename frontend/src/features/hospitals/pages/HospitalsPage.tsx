@@ -229,7 +229,10 @@ export function HospitalsPage() {
     },
   });
 
-  const allHospitals = hospitalsQuery.data?.results ?? [];
+  const allHospitals = useMemo(
+     () => hospitalsQuery.data?.results ?? [],
+     [hospitalsQuery.data?.results],
+    );
 
   const hospitals = useMemo(() => {
     const term = search.trim().toLowerCase();

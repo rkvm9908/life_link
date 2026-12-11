@@ -1,5 +1,5 @@
 import "./DonorProfilePage.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
@@ -64,7 +64,8 @@ export function DonorProfilePage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
-  const [form, setForm] = useState<DonorProfilePayload>(EMPTY_FORM);
+  const [formOverride, setFormOverride] =
+  useState<DonorProfilePayload | null>(null);
   const [pageError, setPageError] = useState("");
 
   const profileQuery = useQuery({
@@ -78,24 +79,31 @@ export function DonorProfilePage() {
     },
   });
 
-  useEffect(() => {
-    if (profileQuery.data) {
-      const profile = profileQuery.data;
-      setForm({
-        blood_group: profile.blood_group,
-        date_of_birth: profile.date_of_birth,
-        weight_kg: profile.weight_kg,
-        city: profile.city,
-        pincode: profile.pincode,
-        is_available: profile.is_available,
-      });
+  const initialForm: DonorProfilePayload = profileQuery.data
+  ? {
+      blood_group: profileQuery.data.blood_group,
+      date_of_birth: profileQuery.data.date_of_birth,
+      weight_kg: profileQuery.data.weight_kg,
+      city: profileQuery.data.city,
+      pincode: profileQuery.data.pincode,
+      is_available: profileQuery.data.is_available,
     }
-  }, [profileQuery.data]);
+  : EMPTY_FORM;
+
+const form = formOverride ?? initialForm;
 
   const saveMutation = useMutation({
     mutationFn: donorsApi.saveMyProfile,
     onSuccess: (profile) => {
       queryClient.setQueryData(["my-donor-profile"], profile);
+      setFormOverride({
+  blood_group: profile.blood_group,
+  date_of_birth: profile.date_of_birth,
+  weight_kg: profile.weight_kg,
+  city: profile.city,
+  pincode: profile.pincode,
+  is_available: profile.is_available,
+});
       queryClient.invalidateQueries({ queryKey: ["donors"] });
       setPageError("");
       showToast({
@@ -118,7 +126,7 @@ export function DonorProfilePage() {
     field: K,
     value: DonorProfilePayload[K],
   ) {
-    setForm((current) => ({ ...current, [field]: value }));
+    setFormOverride((current) => ({...(current ?? initialForm),[field]: value,}));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

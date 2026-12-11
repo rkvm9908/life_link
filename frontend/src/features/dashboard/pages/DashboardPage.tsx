@@ -2,7 +2,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
-  ArrowDownRight,
   ArrowUpRight,
   Clock3,
   Droplet,
@@ -10,7 +9,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
-  Users,
 } from "lucide-react";
 
 import { Button } from "../../../components/ui/Button";
