@@ -3,8 +3,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { tokenStore } from "../auth/tokenStore";
-import type { RefreshResponse } from "../types/auth";
+import { tokenStore } from "../features/auth/utils/tokenStore";
+import type { RefreshResponse } from "../features/auth/types/auth";
 
 declare module "axios" {
   interface InternalAxiosRequestConfig {
