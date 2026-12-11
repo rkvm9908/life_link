@@ -21,10 +21,14 @@ function getInitialTheme(): Theme {
   try {
     const savedTheme = localStorage.getItem("lifelink-theme");
 
-    return savedTheme === "dark" ? "dark" : "light";
+    if (savedTheme === "light" || savedTheme === "dark") {
+      return savedTheme;
+    }
   } catch {
-    return "light";
+    // Continue with the default theme if storage is unavailable.
   }
+
+  return "dark";
 }
 
 export function ThemeProvider({
@@ -44,24 +48,16 @@ export function ThemeProvider({
     try {
       localStorage.setItem("lifelink-theme", theme);
     } catch {
-      // Theme still works when browser storage is unavailable.
+      // The selected theme still applies for this session.
     }
   }, [theme]);
 
   function toggleTheme() {
-    setTheme((current) =>
-      current === "dark" ? "light" : "dark"
-    );
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
   }
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        setTheme,
-        toggleTheme,
-      }}
-    >
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -71,9 +67,7 @@ export function useTheme() {
   const context = useContext(ThemeContext);
 
   if (!context) {
-    throw new Error(
-      "useTheme must be used inside ThemeProvider"
-    );
+    throw new Error("useTheme must be used inside ThemeProvider");
   }
 
   return context;

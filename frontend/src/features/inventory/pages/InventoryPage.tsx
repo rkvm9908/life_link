@@ -1,4 +1,4 @@
-
+import "./InventoryPage.css";
 import { useState, type FormEvent } from "react";
 import { useToast } from "../../../providers/ToastProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -283,7 +283,7 @@ export function InventoryPage() {
     Boolean(filters.expires_after);
 
   return (
-    <div className="space-y-7 sm:space-y-8">
+    <div className="inventory-page space-y-7 sm:space-y-8">
       <PageHeader
         eyebrow="Operations"
         title="Blood inventory"

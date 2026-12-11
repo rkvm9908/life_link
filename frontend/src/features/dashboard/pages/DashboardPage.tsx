@@ -2,26 +2,26 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  ArrowDownRight,
+  ArrowUpRight,
+  Clock3,
   Droplet,
+  Heart,
   RefreshCw,
   ShieldCheck,
-  TrendingUp,
+  Sparkles,
+  Users,
 } from "lucide-react";
 
 import { Button } from "../../../components/ui/Button";
-import { Card } from "../../../components/ui/Card";
 import { Badge } from "../../../components/ui/Badge";
-import { PageHeader } from "../../../components/common/PageHeader";
-import { LoadingState } from "../../../components/common/LoadingState";
-import { ErrorState } from "../../../components/common/ErrorState";
-import { EmptyState } from "../../../components/common/EmptyState";
-
 import { stockApi } from "../../inventory/api/stockApi";
 import { BLOOD_GROUPS } from "../../inventory/types/inventory";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { InventoryAlertsPanel } from "../../inventory/components/InventoryAlertsPanel";
 import { DashboardAnalyticsPanel } from "../components/DashboardAnalyticsPanel";
 import { donorsApi } from "../../donors/api/donorsApi";
+import "./DashboardPage.css";
 
 function formatUpdatedAt(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
@@ -29,37 +29,6 @@ function formatUpdatedAt(value: string) {
     timeStyle: "short",
   }).format(new Date(value));
 }
-
-const statCards = [
-  {
-    key: "stock",
-    label: "Available units",
-    description: "Available and non-expired units",
-    icon: Droplet,
-    tone: "brand",
-  },
-  {
-    key: "groups",
-    label: "Blood groups in stock",
-    description: "Groups with available stock",
-    icon: Activity,
-    tone: "info",
-  },
-  {
-    key: "role",
-    label: "Your account",
-    description: "Your LifeLink access role",
-    icon: ShieldCheck,
-    tone: "success",
-  },
-  {
-    key: "refresh",
-    label: "Data refresh",
-    description: "Automatic stock refresh interval",
-    icon: TrendingUp,
-    tone: "warning",
-  },
-] as const;
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -103,263 +72,332 @@ export function DashboardPage() {
   const firstName = user?.full_name?.split(" ")[0] || "there";
 
   return (
-    <div className="space-y-7 sm:space-y-9">
-      <PageHeader
-        eyebrow="Workspace overview"
-        title={`Good to see you, ${firstName}.`}
-        description="Here's the latest blood availability across the LifeLink network."
-        action={
-          <Button
-            variant="outline"
-            onClick={() => void refetch()}
-            loading={isFetching}
-            leftIcon={!isFetching ? <RefreshCw className="size-4" /> : undefined}
-          >
-            Refresh data
-          </Button>
-        }
-      />
+    <main className="ll-dashboard">
+      <section className="ll-dash-hero">
+        <div className="ll-dash-hero-glow" />
+        <div className="ll-dash-hero-content">
+          <div className="ll-dash-welcome">
+            <span className="ll-dash-kicker">
+              <Sparkles size={14} /> YOUR LIFELINK WORKSPACE
+            </span>
+
+            <h1>
+              Welcome back,
+              <span>{firstName}.</span>
+            </h1>
+
+            <p>
+              {canViewStaffPanels
+                ? "Your blood bank overview, activity and inventory insights — all in one place."
+                : user?.role === "donor"
+                  ? "Your contribution matters. Here's your latest donation and blood availability overview."
+                  : "Stay connected with blood availability and your LifeLink activity."}
+            </p>
+
+            <div className="ll-dash-hero-meta">
+              <span>
+                <span className="ll-dash-online-dot" />
+                Workspace active
+              </span>
+              <span className="ll-dash-role">
+                <ShieldCheck size={14} />
+                {user?.role ?? "Member"}
+              </span>
+            </div>
+          </div>
+
+          <div className="ll-dash-hero-action">
+            <div className="ll-dash-hero-symbol">
+              <Droplet size={46} fill="currentColor" />
+              <span />
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              loading={isFetching}
+              leftIcon={
+                !isFetching ? <RefreshCw className="size-4" /> : undefined
+              }
+              className="ll-dash-refresh"
+            >
+              Refresh overview
+            </Button>
+          </div>
+        </div>
+        <div className="ll-dash-hero-bottom">
+          <span>EVERY DROP CONNECTS</span>
+          <span>01 / OVERVIEW</span>
+        </div>
+      </section>
 
       {isError && (
-        <ErrorState
-          title="Blood stock could not be loaded"
-          message="Please check your connection and try again."
-          onRetry={() => void refetch()}
-        />
+        <div className="ll-dash-error" role="alert">
+          <div>
+            <strong>Blood stock could not be loaded</strong>
+            <p>Please check your connection and try again.</p>
+          </div>
+          <Button variant="outline" onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </div>
       )}
 
+      <section className="ll-dash-section">
+        <div className="ll-dash-section-heading">
+          <div>
+            <span className="ll-dash-section-kicker">AT A GLANCE</span>
+            <h2>Your overview</h2>
+            <p>Key information from your LifeLink workspace.</p>
+          </div>
+          <Badge variant="success" dot>
+            Auto refresh · 60 sec
+          </Badge>
+        </div>
+
+        <div className="ll-dash-metrics">
+          <article className="ll-dash-metric ll-metric-primary">
+            <div className="ll-dash-metric-top">
+              <span>Available units</span>
+              <span className="ll-dash-metric-icon">
+                <Droplet size={21} />
+              </span>
+            </div>
+            <strong>
+              {isPending || isError ? "—" : totalUnits.toLocaleString("en-IN")}
+            </strong>
+            <div className="ll-dash-metric-foot">
+              <span><Activity size={14} /> Non-expired stock</span>
+              <span className="ll-metric-arrow"><ArrowUpRight size={17} /></span>
+            </div>
+          </article>
+
+          <article className="ll-dash-metric">
+            <div className="ll-dash-metric-top">
+              <span>Groups in stock</span>
+              <span className="ll-dash-metric-icon ll-icon-blue">
+                <Activity size={21} />
+              </span>
+            </div>
+            <strong>
+              {isPending || isError ? "—" : `${availableGroups}/8`}
+            </strong>
+            <div className="ll-dash-metric-foot">
+              <span>Blood groups available</span>
+              <span className="ll-metric-arrow"><ArrowUpRight size={17} /></span>
+            </div>
+          </article>
+
+          <article className="ll-dash-metric">
+            <div className="ll-dash-metric-top">
+              <span>Account role</span>
+              <span className="ll-dash-metric-icon ll-icon-green">
+                <ShieldCheck size={21} />
+              </span>
+            </div>
+            <strong className="ll-dash-role-value">
+              {user?.role ?? "Member"}
+            </strong>
+            <div className="ll-dash-metric-foot">
+              <span>LifeLink access level</span>
+              <span className="ll-metric-arrow"><ArrowUpRight size={17} /></span>
+            </div>
+          </article>
+
+          <article className="ll-dash-metric">
+            <div className="ll-dash-metric-top">
+              <span>Data refresh</span>
+              <span className="ll-dash-metric-icon ll-icon-gold">
+                <Clock3 size={21} />
+              </span>
+            </div>
+            <strong>60 sec</strong>
+            <div className="ll-dash-metric-foot">
+              <span>Automatic refresh interval</span>
+              <span className="ll-metric-arrow"><RefreshCw size={16} /></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
       {canViewStaffPanels && (
-        <div className="space-y-6">
+        <div className="ll-dash-staff-panels">
           <InventoryAlertsPanel />
           <DashboardAnalyticsPanel />
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {statCards.map((item) => {
-          const Icon = item.icon;
-
-          let value = "—";
-
-          if (!isError && !isPending) {
-            if (item.key === "stock") {
-              value = totalUnits.toLocaleString("en-IN");
-            } else if (item.key === "groups") {
-              value = `${availableGroups} / 8`;
-            } else if (item.key === "role") {
-              value = user?.role ?? "Member";
-            } else {
-              value = "60 sec";
-            }
-          }
-
-          return (
-            <Card key={item.key} className="relative overflow-hidden">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-content-secondary">
-                    {item.label}
-                  </p>
-
-                  {isPending && item.key !== "role" && item.key !== "refresh" ? (
-                    <div className="mt-4 h-9 w-24 animate-pulse rounded-lg bg-surface-muted" />
-                  ) : (
-                    <p className="mt-3 truncate text-3xl font-bold capitalize tracking-tight text-content">
-                      {value}
-                    </p>
-                  )}
-                </div>
-
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                  <Icon className="size-5" />
-                </span>
-              </div>
-
-              <p className="mt-3 text-xs text-content-muted">
-                {item.description}
-              </p>
-            </Card>
-          );
-        })}
-      </section>
-
       {user?.role === "donor" && (
-        <section className="space-y-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
-              Your contribution
-            </p>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-content">
-              Donation summary
-            </h2>
-            <p className="mt-1 text-sm text-content-secondary">
-              Your contribution to saving lives.
-            </p>
+        <section className="ll-dash-section">
+          <div className="ll-dash-section-heading">
+            <div>
+              <span className="ll-dash-section-kicker">YOUR CONTRIBUTION</span>
+              <h2>Your donation journey</h2>
+              <p>Every contribution is part of something meaningful.</p>
+            </div>
+            <span className="ll-dash-heading-icon"><Heart size={19} /></span>
           </div>
 
           {donorSummaryQuery.isPending ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="ll-dash-donor-grid">
               {[1, 2].map((item) => (
-                <Card key={item}>
-                  <div className="h-4 w-28 animate-pulse rounded bg-surface-muted" />
-                  <div className="mt-5 h-9 w-24 animate-pulse rounded bg-surface-muted" />
-                </Card>
+                <div className="ll-dash-donor-card" key={item}>
+                  <div className="ll-dash-skeleton ll-skeleton-short" />
+                  <div className="ll-dash-skeleton ll-skeleton-number" />
+                </div>
               ))}
             </div>
           ) : donorSummaryQuery.isError ? (
-            <ErrorState
-              title="Donation summary unavailable"
-              message="We couldn't load your donation details."
-              onRetry={() => void donorSummaryQuery.refetch()}
-            />
+            <div className="ll-dash-error" role="alert">
+              <div>
+                <strong>Donation summary unavailable</strong>
+                <p>We couldn't load your donation details.</p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => void donorSummaryQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Card>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-content-secondary">
-                    Total donations
-                  </p>
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <Droplet className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-4 text-4xl font-bold tracking-tight text-content">
-                  {donorSummaryQuery.data.total_donations}
-                </p>
-                <p className="mt-2 text-xs text-content-muted">
-                  Successful donations recorded
-                </p>
-              </Card>
+            <div className="ll-dash-donor-grid">
+              <article className="ll-dash-donor-card">
+                <span className="ll-dash-donor-icon">
+                  <Droplet size={21} />
+                </span>
+                <p>Total donations</p>
+                <strong>
+                  {donorSummaryQuery.data.total_donations.toLocaleString("en-IN")}
+                </strong>
+                <small>Successful donations recorded</small>
+              </article>
 
-              <Card>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-content-secondary">
-                    Total blood donated
-                  </p>
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
-                    <Activity className="size-5" />
-                  </span>
-                </div>
-                <p className="mt-4 text-4xl font-bold tracking-tight text-content">
+              <article className="ll-dash-donor-card">
+                <span className="ll-dash-donor-icon ll-donor-icon-green">
+                  <Heart size={21} />
+                </span>
+                <p>Total blood donated</p>
+                <strong>
                   {donorSummaryQuery.data.total_donated_ml.toLocaleString("en-IN")}
-                  <span className="ml-2 text-lg font-semibold text-content-secondary">
-                    ml
-                  </span>
-                </p>
-                <p className="mt-2 text-xs text-content-muted">
-                  Total recorded blood volume
-                </p>
-              </Card>
+                  <small> ml</small>
+                </strong>
+                <small>Total recorded blood volume</small>
+              </article>
             </div>
           )}
         </section>
       )}
 
-      <Card padding="none" className="overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-outline px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+      <section className="ll-dash-stock-section">
+        <div className="ll-dash-stock-heading">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
-              Live inventory
-            </p>
-            <h2 className="mt-1 text-lg font-bold text-content">
-              Blood availability
-            </h2>
-            <p className="mt-1 text-sm text-content-secondary">
-              Current available units by blood group.
-            </p>
+            <span className="ll-dash-section-kicker">LIVE INVENTORY</span>
+            <h2>Blood availability</h2>
+            <p>Current available units across all eight blood groups.</p>
           </div>
 
           {data && (
-            <div className="flex items-center gap-2">
-              <Badge variant="success" dot>
-                Live data
-              </Badge>
-              <span className="text-xs text-content-muted">
-                Updated {formatUpdatedAt(data.updated_at)}
-              </span>
+            <div className="ll-dash-stock-status">
+              <Badge variant="success" dot>Live data</Badge>
+              <span>Updated {formatUpdatedAt(data.updated_at)}</span>
             </div>
           )}
         </div>
 
-        <div className="p-5 sm:p-7">
+        <div className="ll-dash-stock-content">
           {isPending ? (
-            <LoadingState message="Loading blood availability..." />
+            <div className="ll-dash-stock-grid">
+              {BLOOD_GROUPS.map((group) => (
+                <div className="ll-dash-stock-item" key={group}>
+                  <div className="ll-dash-skeleton ll-skeleton-short" />
+                  <div className="ll-dash-skeleton ll-skeleton-bar" />
+                </div>
+              ))}
+            </div>
           ) : isError ? (
-            <EmptyState
-              title="Stock information unavailable"
-              description="Please refresh the page or try again later."
-              icon={<Droplet className="size-7" />}
-            />
+            <div className="ll-dash-stock-empty">
+              <Droplet size={28} />
+              <strong>Stock information unavailable</strong>
+              <p>Refresh the page or try again later.</p>
+            </div>
           ) : totalUnits === 0 ? (
-            <EmptyState
-              title="No available stock right now"
-              description="There are currently no non-expired units listed as available."
-              icon={<Droplet className="size-7" />}
-            />
+            <div className="ll-dash-stock-empty">
+              <Droplet size={28} />
+              <strong>No available stock right now</strong>
+              <p>There are currently no non-expired units listed as available.</p>
+            </div>
           ) : (
-            <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-              {BLOOD_GROUPS.map((group) => {
+            <div className="ll-dash-stock-grid">
+              {BLOOD_GROUPS.map((group, index) => {
                 const units = stock?.[group] ?? 0;
                 const percentage = (units / highestStock) * 100;
                 const isLow = units > 0 && units <= 5;
 
                 return (
-                  <div key={group}>
-                    <div className="mb-2.5 flex items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-sm font-bold text-brand">
-                          {group}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-content">
-                            {group} blood
-                          </p>
-                          <p className="text-xs text-content-muted">
-                            {units === 0 ? "Out of stock" : isLow ? "Low availability" : "In stock"}
-                          </p>
-                        </div>
+                  <article
+                    className="ll-dash-stock-item"
+                    key={group}
+                    style={{ animationDelay: `${index * 55}ms` }}
+                  >
+                    <div className="ll-dash-stock-item-top">
+                      <div className="ll-dash-blood-group">{group}</div>
+                      <div className="ll-dash-stock-units">
+                        <strong>{units.toLocaleString("en-IN")}</strong>
+                        <span>units</span>
                       </div>
-
-                      <p className="shrink-0 text-sm font-bold tabular-nums text-content">
-                        {units.toLocaleString("en-IN")}
-                        <span className="ml-1 font-normal text-content-muted">
-                          units
-                        </span>
-                      </p>
                     </div>
 
                     <div
-                      className="h-2.5 overflow-hidden rounded-full bg-surface-muted"
+                      className="ll-dash-stock-track"
                       role="progressbar"
                       aria-label={`${group} blood stock`}
                       aria-valuemin={0}
                       aria-valuemax={highestStock}
                       aria-valuenow={units}
                     >
-                      <div
-                        className={`h-full rounded-full transition-all duration-500 ${
+                      <span
+                        className={
                           units === 0
-                            ? "bg-outline"
+                            ? "ll-stock-zero"
                             : isLow
-                              ? "bg-warning"
-                              : "bg-brand"
-                        }`}
+                              ? "ll-stock-low"
+                              : "ll-stock-normal"
+                        }
                         style={{ width: `${percentage}%` }}
                       />
                     </div>
-                  </div>
+
+                    <div className="ll-dash-stock-label">
+                      <span className={
+                        units === 0
+                          ? "ll-stock-status-empty"
+                          : isLow
+                            ? "ll-stock-status-low"
+                            : "ll-stock-status-ok"
+                      } />
+                      {units === 0
+                        ? "Out of stock"
+                        : isLow
+                          ? "Low availability"
+                          : "Available"}
+                    </div>
+                  </article>
                 );
               })}
             </div>
           )}
         </div>
-      </Card>
+      </section>
 
-      <p className="text-xs leading-5 text-content-muted">
-        Stock figures reflect available, non-expired units reported by the
-        LifeLink API. Confirm availability with the responsible blood bank
-        before making clinical decisions.
-      </p>
-    </div>
+      <footer className="ll-dash-footnote">
+        <span><ShieldCheck size={15} /> LifeLink inventory overview</span>
+        <span>
+          Stock figures reflect available, non-expired units reported by the
+          LifeLink API. Confirm availability with the responsible blood bank
+          before making clinical decisions.
+        </span>
+      </footer>
+    </main>
   );
 }

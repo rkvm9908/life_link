@@ -1,4 +1,4 @@
-
+import "./RequestsPage.css";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -582,7 +582,7 @@ export function RequestsPage() {
   const emergencyCount = requests.filter((item) => item.urgency === "emergency").length;
 
   return (
-    <div className="space-y-7">
+    <div className="requests-page space-y-7">
       <PageHeader
         eyebrow="LIFELINK OPERATIONS"
         title="Blood requests"

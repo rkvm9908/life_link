@@ -1,4 +1,4 @@
-
+import "./LoginPage.css";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
@@ -84,7 +84,7 @@ export function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="login-form space-y-5">
         <FormField label="Email address" htmlFor="login-email" required>
           <Input
             id="login-email"

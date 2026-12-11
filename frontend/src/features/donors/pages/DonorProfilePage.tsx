@@ -1,4 +1,4 @@
-
+import "./DonorProfilePage.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -165,7 +165,7 @@ export function DonorProfilePage() {
   const isExistingProfile = Boolean(profile);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
+    <div className="donor-profile-page mx-auto w-full max-w-5xl space-y-7 sm:space-y-8">
       <PageHeader
         eyebrow="Donor account"
         title={isExistingProfile ? "My donor profile" : "Complete your donor profile"}

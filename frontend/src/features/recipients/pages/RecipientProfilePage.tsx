@@ -1,3 +1,4 @@
+import "./RecipientProfilePage.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
@@ -124,7 +125,7 @@ export function RecipientProfilePage() {
   const isExistingProfile = Boolean(profileQuery.data);
 
   return (
-    <section className="mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-8">
+    <section className="recipient-profile-page mx-auto w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-8">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
         {isExistingProfile
           ? "My Recipient Profile"

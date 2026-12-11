@@ -1,4 +1,4 @@
-
+import "./DonorsPage.css";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -110,7 +110,7 @@ export function DonorsPage() {
     Boolean(search);
 
   return (
-    <div className="space-y-7 sm:space-y-8">
+    <div className="donors-page space-y-7 sm:space-y-8">
       <PageHeader
         eyebrow="People management"
         title="Donor directory"

@@ -1,0 +1,72 @@
+
+.login-form {
+  animation: loginFormEnter 550ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.login-form > div {
+  min-width: 0;
+}
+
+.login-form input {
+  transition: color 180ms ease;
+}
+
+.login-form button[type="submit"] {
+  min-height: 54px;
+  border-radius: 1rem;
+  font-size: .92rem;
+  letter-spacing: .01em;
+  box-shadow: 0 12px 26px -14px rgba(153, 27, 50, .75);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.login-form button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 17px 30px -13px rgba(153, 27, 50, .7);
+  filter: saturate(1.08);
+}
+
+.login-form button[type="submit"]:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.login-form a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.login-form a:hover {
+  text-decoration: underline;
+}
+
+@keyframes loginFormEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .login-form {
+    gap: 1.1rem;
+  }
+
+  .login-form button[type="submit"] {
+    min-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-form,
+  .login-form * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

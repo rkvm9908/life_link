@@ -1,0 +1,171 @@
+
+.recipient-profile-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  animation: recipientProfileEnter 650ms cubic-bezier(.2,.75,.25,1) both;
+  box-shadow:
+    0 24px 70px -38px rgba(127, 23, 41, .28),
+    0 2px 12px rgba(15, 23, 42, .04);
+}
+
+.recipient-profile-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  top: -150px;
+  right: -90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 113, 133, .2), transparent 70%);
+  pointer-events: none;
+}
+
+.recipient-profile-page h1 {
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.recipient-profile-page > p {
+  max-width: 560px;
+  line-height: 1.75;
+}
+
+.recipient-profile-page form {
+  position: relative;
+  display: grid;
+  gap: 1.35rem;
+}
+
+.recipient-profile-page form > div {
+  min-width: 0;
+}
+
+.recipient-profile-page label {
+  display: block;
+  margin-bottom: .55rem;
+  font-size: .82rem;
+  font-weight: 650;
+  letter-spacing: .01em;
+  color: var(--content);
+}
+
+.recipient-profile-page input,
+.recipient-profile-page textarea {
+  width: 100%;
+  min-width: 0;
+  border-radius: .9rem;
+  border: 1px solid var(--outline);
+  background: var(--surface-muted);
+  color: var(--content);
+  padding: .9rem 1rem;
+  font-size: .9rem;
+  line-height: 1.5;
+  outline: none;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.recipient-profile-page input::placeholder,
+.recipient-profile-page textarea::placeholder {
+  color: var(--content-muted);
+  opacity: .85;
+}
+
+.recipient-profile-page input:focus,
+.recipient-profile-page textarea:focus {
+  border-color: var(--brand);
+  background: var(--surface);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+
+.recipient-profile-page textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.recipient-profile-page input[type="date"] {
+  min-height: 50px;
+  color-scheme: light;
+}
+
+.dark .recipient-profile-page input[type="date"] {
+  color-scheme: dark;
+}
+
+.recipient-profile-page form .grid {
+  align-items: start;
+}
+
+.recipient-profile-page [role="alert"] {
+  border-radius: .9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.recipient-profile-page form button[type="submit"] {
+  min-height: 52px;
+  margin-top: .25rem;
+  border-radius: .95rem;
+  font-size: .9rem;
+  letter-spacing: .01em;
+  box-shadow: 0 9px 22px -12px rgba(185, 28, 52, .7);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background 180ms ease;
+}
+
+.recipient-profile-page form button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px -12px rgba(185, 28, 52, .65);
+}
+
+.recipient-profile-page form button[type="submit"]:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+@keyframes recipientProfileEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .recipient-profile-page {
+    padding: 1.15rem;
+    border-radius: 1.15rem;
+  }
+
+  .recipient-profile-page h1 {
+    font-size: 1.45rem;
+  }
+
+  .recipient-profile-page form {
+    gap: 1.1rem;
+  }
+
+  .recipient-profile-page input,
+  .recipient-profile-page textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recipient-profile-page,
+  .recipient-profile-page * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

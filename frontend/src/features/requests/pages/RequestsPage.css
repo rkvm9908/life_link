@@ -1,0 +1,206 @@
+
+.requests-page {
+  --requests-glow: rgba(239, 113, 133, 0.14);
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  animation: requests-enter 450ms ease both;
+}
+
+.requests-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: -55px;
+  right: -25px;
+  width: min(460px, 75vw);
+  height: 290px;
+  background: radial-gradient(ellipse, var(--requests-glow), transparent 70%);
+  filter: blur(12px);
+}
+
+@keyframes requests-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Header */
+.requests-page > div:first-child {
+  position: relative;
+  min-width: 0;
+}
+
+.requests-page h1 {
+  letter-spacing: -0.045em;
+}
+
+.requests-page h2,
+.requests-page h3 {
+  letter-spacing: -0.025em;
+}
+
+/* Metric cards */
+.requests-page > div[class*="grid"] > div {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 100% 0%, var(--requests-glow), transparent 55%),
+    var(--surface);
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.requests-page > div[class*="grid"] > div:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--outline));
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.09);
+}
+
+/* Filter panel */
+.requests-page > div[class*="rounded-2xl"] {
+  border-radius: 21px;
+}
+
+.requests-page label {
+  min-width: 0;
+}
+
+.requests-page input,
+.requests-page select,
+.requests-page textarea {
+  max-width: 100%;
+  min-width: 0;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.requests-page input:focus,
+.requests-page select:focus,
+.requests-page textarea:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--requests-glow);
+}
+
+/* Request cards */
+.requests-page article,
+.requests-page section > div[class*="rounded-2xl"] {
+  min-width: 0;
+}
+
+.requests-page section > div[class*="rounded-2xl"] {
+  border-radius: 21px;
+  transition:
+    transform 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.requests-page section > div[class*="rounded-2xl"]:hover {
+  border-color: color-mix(in srgb, var(--brand) 24%, var(--outline));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.07);
+}
+
+/* Request details */
+.requests-page h3 {
+  overflow-wrap: anywhere;
+}
+
+.requests-page [role="progressbar"] > div {
+  box-shadow: 0 0 12px var(--requests-glow);
+}
+
+/* Expandable activity section */
+.requests-page button[aria-expanded] {
+  border-radius: 0;
+  transition: background 180ms ease;
+}
+
+.requests-page button[aria-expanded]:hover {
+  background: var(--surface-muted);
+}
+
+/* Activity timeline and allocation panels */
+.requests-page .grid > div {
+  min-width: 0;
+}
+
+.requests-page [role="dialog"] {
+  max-height: min(92dvh, 850px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--outline);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.3);
+  animation: requests-dialog-in 220ms ease both;
+}
+
+@keyframes requests-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Keep long hospital names and notes readable */
+.requests-page p {
+  overflow-wrap: anywhere;
+}
+
+.requests-page button {
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.requests-page button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.requests-page button:focus-visible {
+  outline: 3px solid var(--requests-glow);
+  outline-offset: 2px;
+}
+
+/* Mobile and tablet */
+@media (max-width: 640px) {
+  .requests-page {
+    gap: 18px;
+  }
+
+  .requests-page > div[class*="grid"] > div {
+    border-radius: 17px;
+  }
+
+  .requests-page section > div[class*="rounded-2xl"] {
+    border-radius: 18px;
+  }
+
+  .requests-page [role="dialog"] {
+    border-radius: 22px 22px 0 0;
+    padding: 18px;
+  }
+
+  .requests-page [role="progressbar"] {
+    height: 9px;
+  }
+
+  .requests-page button {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .requests-page,
+  .requests-page *,
+  .requests-page *::before,
+  .requests-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

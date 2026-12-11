@@ -1,3 +1,4 @@
+
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -44,185 +45,126 @@ export function InventoryAlertsPanel() {
   });
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <section className="ll-dash-alerts">
+      <div className="ll-dash-panel-heading">
         <div>
-          <p className="text-sm font-semibold text-red-700">
-            INVENTORY MONITORING
-          </p>
-          <h2 className="mt-1 text-xl font-bold text-slate-950">
-            Stock alerts
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Low-stock groups and blood units nearing expiry.
-          </p>
+          <span className="ll-dash-section-kicker">INVENTORY MONITORING</span>
+          <h2>Stock alerts</h2>
+          <p>Low-stock groups and blood units nearing expiry.</p>
         </div>
 
         <button
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+          className="ll-dash-panel-refresh"
         >
-          <RefreshCw
-            className={`size-4 ${isFetching ? "animate-spin" : ""}`}
-          />
+          <RefreshCw className={isFetching ? "ll-spin" : ""} size={16} />
           Refresh alerts
         </button>
       </div>
 
       {isPending ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="h-56 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-56 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="ll-dash-alert-grid">
+          <div className="ll-dash-alert-skeleton" />
+          <div className="ll-dash-alert-skeleton" />
         </div>
       ) : isError ? (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600" />
-            <div>
-              <p className="font-semibold text-red-900">
-                Inventory alerts could not be loaded
-              </p>
-              <p className="mt-1 text-sm text-red-700">
-                Please try again. Your session may need to be refreshed.
-              </p>
-            </div>
+        <div className="ll-dash-panel-error" role="alert">
+          <AlertTriangle size={21} />
+          <div>
+            <strong>Inventory alerts could not be loaded</strong>
+            <p>Please try again. Your session may need to be refreshed.</p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="w-fit rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800"
-          >
+          <button type="button" onClick={() => void refetch()}>
             Try again
           </button>
         </div>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <article className="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-amber-100 bg-amber-50/70 px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-                    <AlertTriangle className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-bold text-slate-950">
-                      Low stock
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Below {data.low_stock_threshold} available units
-                    </p>
-                  </div>
-                </div>
-
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-bold tabular-nums text-amber-900">
-                  {data.summary.low_stock_groups}
+          <div className="ll-dash-alert-grid">
+            <article className="ll-dash-alert-card ll-alert-low">
+              <div className="ll-dash-alert-heading">
+                <span className="ll-dash-alert-icon">
+                  <AlertTriangle size={20} />
                 </span>
+                <div>
+                  <h3>Low stock</h3>
+                  <p>Below {data.low_stock_threshold} available units</p>
+                </div>
+                <strong className="ll-dash-alert-count">
+                  {data.summary.low_stock_groups}
+                </strong>
               </div>
 
               {data.low_stock.length === 0 ? (
-                <div className="flex items-center gap-3 px-5 py-8">
-                  <ShieldCheck className="size-5 text-emerald-600" />
-                  <p className="text-sm text-slate-600">
+                <div className="ll-dash-alert-empty">
+                  <ShieldCheck size={19} />
+                  <p>
                     All blood groups are at or above the configured threshold.
                   </p>
                 </div>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="ll-dash-alert-list">
                   {data.low_stock.map((item) => (
-                    <li
-                      key={item.blood_group}
-                      className="flex items-center justify-between gap-4 px-5 py-3"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-9 items-center justify-center rounded-lg bg-red-50 text-sm font-bold text-red-700">
-                          {item.blood_group}
-                        </span>
-                        <span className="text-sm font-medium text-slate-700">
-                          {item.blood_group} blood
-                        </span>
-                      </div>
-
-                      <div className="text-right">
-                        <p className="text-sm font-bold tabular-nums text-red-700">
-                          {item.available_units} units
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Threshold: {item.threshold}
-                        </p>
-                      </div>
+                    <li key={item.blood_group}>
+                      <span className="ll-dash-alert-blood">
+                        {item.blood_group}
+                      </span>
+                      <span className="ll-dash-alert-blood-name">
+                        {item.blood_group} blood
+                      </span>
+                      <span className="ll-dash-alert-value">
+                        <strong>{item.available_units} units</strong>
+                        <small>Threshold: {item.threshold}</small>
+                      </span>
                     </li>
                   ))}
                 </ul>
               )}
             </article>
 
-            <article className="overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-orange-100 bg-orange-50/70 px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-orange-100 text-orange-800">
-                    <CalendarClock className="size-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-bold text-slate-950">
-                      Expiring soon
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Available units expiring within 7 days
-                    </p>
-                  </div>
-                </div>
-
-                <span className="rounded-full bg-orange-100 px-3 py-1 text-sm font-bold tabular-nums text-orange-900">
-                  {data.summary.expiring_units}
+            <article className="ll-dash-alert-card ll-alert-expiry">
+              <div className="ll-dash-alert-heading">
+                <span className="ll-dash-alert-icon">
+                  <CalendarClock size={20} />
                 </span>
+                <div>
+                  <h3>Expiring soon</h3>
+                  <p>Available units expiring within 7 days</p>
+                </div>
+                <strong className="ll-dash-alert-count">
+                  {data.summary.expiring_units}
+                </strong>
               </div>
 
               {data.expiring_units.length === 0 ? (
-                <div className="flex items-center gap-3 px-5 py-8">
-                  <ShieldCheck className="size-5 text-emerald-600" />
-                  <p className="text-sm text-slate-600">
-                    No available units are nearing expiry.
-                  </p>
+                <div className="ll-dash-alert-empty">
+                  <ShieldCheck size={19} />
+                  <p>No available units are nearing expiry.</p>
                 </div>
               ) : (
-                <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto">
+                <ul className="ll-dash-alert-list ll-dash-expiry-list">
                   {data.expiring_units.map((unit) => (
-                    <li
-                      key={unit.id}
-                      className="flex flex-col justify-between gap-2 px-5 py-3 sm:flex-row sm:items-center"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="flex size-9 items-center justify-center rounded-lg bg-red-50 text-sm font-bold text-red-700">
-                          {unit.blood_group}
-                        </span>
-
-                        <div>
-                          <p className="text-sm font-semibold text-slate-800">
-                            {unit.blood_group} ·{" "}
-                            {componentLabels[unit.component] ?? unit.component}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            Unit #{unit.id} · {unit.volume_ml} ml
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="sm:text-right">
-                        <p className="text-sm font-semibold text-orange-800">
+                    <li key={unit.id}>
+                      <span className="ll-dash-alert-blood">
+                        {unit.blood_group}
+                      </span>
+                      <span className="ll-dash-alert-blood-name">
+                        <strong>
+                          {unit.blood_group} ·{" "}
+                          {componentLabels[unit.component] ?? unit.component}
+                        </strong>
+                        <small>Unit #{unit.id} · {unit.volume_ml} ml</small>
+                      </span>
+                      <span className="ll-dash-alert-value">
+                        <strong>
                           {unit.days_until_expiry === 0
                             ? "Expires today"
                             : `${unit.days_until_expiry} days left`}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {formatDate(unit.expires_on)}
-                        </p>
-                      </div>
+                        </strong>
+                        <small>{formatDate(unit.expires_on)}</small>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -230,7 +172,7 @@ export function InventoryAlertsPanel() {
             </article>
           </div>
 
-          <p className="text-right text-xs text-slate-400">
+          <p className="ll-dash-generated">
             Alerts updated {formatUpdatedAt(data.generated_at)}
           </p>
         </>

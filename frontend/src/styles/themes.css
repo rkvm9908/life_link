@@ -1,27 +1,71 @@
 
 :root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand: #f06b82;
+  --brand-hover: #ff8799;
+  --brand-soft: #3b202c;
+  --brand-strong: #ff526f;
+
+  --navy: #dce7f5;
+  --teal: #62d8c4;
+
+  --app-bg: #0a101b;
+  --surface: #111c2b;
+  --surface-muted: #192638;
+  --surface-raised: #1d2b3f;
+
+  --content: #f3f6fb;
+  --content-secondary: #b7c3d3;
+  --content-muted: #8191a7;
+
+  --outline: #29394e;
+  --outline-strong: #3a4d65;
+
+  --success: #59d6a2;
+  --warning: #f4c36d;
+  --danger: #ff7d8c;
+  --info: #79bdf2;
+
+  --control-bg: #111c2b;
+  --control-text: #f3f6fb;
+  --control-placeholder: #8191a7;
+  --control-border: #3a4d65;
+  --control-focus: #f06b82;
+
+  --shadow-card:
+    0 1px 0 rgb(255 255 255 / 0.025),
+    0 14px 40px rgb(0 0 0 / 0.2);
+  --shadow-floating:
+    0 24px 70px rgb(0 0 0 / 0.38);
+}
+
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --brand: #991b32;
-  --brand-hover: #7f1729;
-  --brand-soft: #fcebed;
+  --brand: #a51f3a;
+  --brand-hover: #87172e;
+  --brand-soft: #f9e8ec;
+  --brand-strong: #c92d4b;
 
   --navy: #14263d;
   --teal: #0f766e;
 
-  --app-bg: #f5f6f8;
+  --app-bg: #f3f5f8;
   --surface: #ffffff;
-  --surface-muted: #f1f3f6;
+  --surface-muted: #f0f2f6;
+  --surface-raised: #ffffff;
 
   --content: #172033;
   --content-secondary: #536174;
   --content-muted: #788597;
 
   --outline: #dfe4ea;
+  --outline-strong: #cbd3de;
 
   --success: #16845b;
-  --warning: #b7791f;
+  --warning: #a96b13;
   --danger: #c0394b;
   --info: #2876b8;
 
@@ -29,38 +73,11 @@
   --control-text: #172033;
   --control-placeholder: #8994a3;
   --control-border: #d5dce5;
-  --control-focus: #991b32;
-}
+  --control-focus: #a51f3a;
 
-:root.dark,
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --brand: #ef7185;
-  --brand-hover: #f58a9b;
-  --brand-soft: #421f2a;
-
-  --navy: #dce7f5;
-  --teal: #5bd0bd;
-
-  --app-bg: #0d1522;
-  --surface: #152235;
-  --surface-muted: #1c2b40;
-
-  --content: #edf2f8;
-  --content-secondary: #b6c2d1;
-  --content-muted: #8d9caf;
-
-  --outline: #304158;
-
-  --success: #55c99a;
-  --warning: #f0bd65;
-  --danger: #f17d89;
-  --info: #75b8ed;
-
-  --control-bg: #152235;
-  --control-text: #edf2f8;
-  --control-placeholder: #91a1b5;
-  --control-border: #40516a;
-  --control-focus: #ef7185;
+  --shadow-card:
+    0 2px 8px rgb(20 38 61 / 0.035),
+    0 14px 36px rgb(20 38 61 / 0.055);
+  --shadow-floating:
+    0 18px 55px rgb(20 38 61 / 0.14);
 }

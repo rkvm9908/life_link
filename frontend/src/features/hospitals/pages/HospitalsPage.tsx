@@ -1,4 +1,4 @@
-
+import "./HospitalsPage.css";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -310,7 +310,7 @@ export function HospitalsPage() {
   }
 
   return (
-    <div className="space-y-7">
+    <div className="hospitals-page space-y-7">
       <PageHeader
         eyebrow="NETWORK MANAGEMENT"
         title="Hospitals & blood banks"
