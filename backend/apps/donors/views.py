@@ -4,13 +4,23 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
-
+from django.db.models import Count, Sum, Value, IntegerField
+from django.db.models.functions import Coalesce
 from apps.accounts.models import Role
 from apps.accounts.permissions import IsStaffOrAdmin
 from .models import DonorProfile
 from .serializers import DonorProfileSerializer
 
-
+def donor_queryset():
+    return DonorProfile.objects.select_related("user").annotate(
+        total_donations=Count("donations", distinct=True),
+        total_donated_ml=Coalesce(
+            Sum("donations__unit__volume_ml"),
+            Value(0),
+            output_field=IntegerField(),
+        ),
+    )
+    
 class DonorMeView(generics.GenericAPIView):
     serializer_class = DonorProfileSerializer
     permission_classes = [IsAuthenticated]
@@ -20,15 +30,16 @@ class DonorMeView(generics.GenericAPIView):
             raise PermissionDenied("Only donors can manage their profile.")
 
         return get_object_or_404(
-            DonorProfile,
-            user=self.request.user,
-        )
+                donor_queryset(),
+                user=self.request.user,
+            )
 
     def get(self, request):
         profile = self.get_profile()
         return self.respond(profile)
 
     def respond(self, profile):
+        profile = donor_queryset().get(pk=profile.pk)
         serializer = self.get_serializer(profile)
         return self.get_success_response(serializer)
 
@@ -75,7 +86,7 @@ class DonorListView(generics.ListAPIView):
     filterset_fields = ["blood_group", "city", "is_available"]
 
     def get_queryset(self):
-        queryset = DonorProfile.objects.select_related("user")
+        queryset = donor_queryset()
 
         eligible = self.request.query_params.get("eligible")
 
@@ -98,6 +109,6 @@ class DonorListView(generics.ListAPIView):
 
 
 class DonorDetailView(generics.RetrieveAPIView):
-    queryset = DonorProfile.objects.select_related("user")
+    queryset = donor_queryset()
     serializer_class = DonorProfileSerializer
     permission_classes = [IsStaffOrAdmin]

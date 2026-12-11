@@ -17,6 +17,8 @@ class DonorProfileSerializer(serializers.ModelSerializer):
     user = DonorUserSerializer(read_only=True)
 
     age = serializers.IntegerField(read_only=True)
+    total_donations = serializers.IntegerField(read_only=True, default=0)
+    total_donated_ml = serializers.IntegerField(read_only=True, default=0)
     is_eligible = serializers.BooleanField(read_only=True)
     ineligible_reasons = serializers.ListField(read_only=True)
     next_eligible_date = serializers.DateField(read_only=True, allow_null=True)
@@ -29,6 +31,8 @@ class DonorProfileSerializer(serializers.ModelSerializer):
             "blood_group",
             "date_of_birth",
             "age",
+            "total_donations",
+            "total_donated_ml",
             "weight_kg",
             "city",
             "pincode",
@@ -47,6 +51,8 @@ class DonorProfileSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "age",
+            "total_donations",
+            "total_donated_ml",
             "next_eligible_date",
             "is_eligible",
             "ineligible_reasons",

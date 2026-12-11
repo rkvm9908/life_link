@@ -34,6 +34,8 @@ def test_donor_can_create_own_profile():
     assert response.status_code == 200
     assert response.data["user"]["email"] == "profile@test.com"
     assert response.data["is_eligible"] is True
+    assert response.data["total_donations"] == 0
+    assert response.data["total_donated_ml"] == 0
 
 
 @pytest.mark.django_db
