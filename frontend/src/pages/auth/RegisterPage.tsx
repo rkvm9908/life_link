@@ -2,9 +2,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useAuth } from "../hooks/useAuth";
-import { getApiErrorMessage } from "../auth/authErrors";
-import type { RegisterPayload } from "../types/auth";
+import { useAuth } from "../../hooks/useAuth";
+import { getApiErrorMessage } from "../../auth/authErrors";
+import type { RegisterPayload } from "../../types/auth";
 
 export function RegisterPage() {
   const navigate = useNavigate();

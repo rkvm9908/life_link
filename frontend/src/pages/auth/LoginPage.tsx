@@ -2,8 +2,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { useAuth } from "../hooks/useAuth";
-import { getApiErrorMessage } from "../auth/authErrors";
+import { useAuth } from "../../hooks/useAuth";
+import { getApiErrorMessage } from "../../auth/authErrors";
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -38,6 +38,7 @@ export function LoginPage() {
         </Link>
 
         <h1 className="mt-8 text-3xl font-bold">Welcome back</h1>
+
         <p className="mt-2 text-sm text-slate-400">
           Log in to continue to your LifeLink account.
         </p>
@@ -53,9 +54,13 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <div>
-            <label htmlFor="email" className="mb-2 block text-sm font-medium">
+            <label
+              htmlFor="email"
+              className="mb-2 block text-sm font-medium"
+            >
               Email address
             </label>
+
             <input
               id="email"
               type="email"
@@ -69,12 +74,22 @@ export function LoginPage() {
           </div>
 
           <div>
-            <label
-              htmlFor="password"
-              className="mb-2 block text-sm font-medium"
-            >
-              Password
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium"
+              >
+                Password
+              </label>
+
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-red-400 transition hover:text-red-300"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             <input
               id="password"
               type="password"

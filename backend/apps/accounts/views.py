@@ -25,34 +25,85 @@ from .serializers import (
 logger = logging.getLogger(__name__)
 
 
-def send_resend_email(to_email, subject, message):
-    """Send an email using Resend's HTTPS API."""
 
-    api_key = settings.RESEND_API_KEY
+def send_lifelink_email(to_email, subject, message):
+    """Send email through the LifeLink Google Apps Script endpoint."""
 
-    if not api_key:
-        raise RuntimeError("RESEND_API_KEY is not configured.")
+    import json
+    import logging
+    import urllib.error
+    import urllib.request
+
+    logger = logging.getLogger(__name__)
+
+    endpoint = settings.GAS_WEB_APP_URL.strip()
+    secret = settings.GAS_SHARED_SECRET.strip()
+
+    if not endpoint or not secret:
+        raise RuntimeError(
+            "Google Apps Script email settings are not configured."
+        )
 
     payload = {
-        "from": settings.DEFAULT_FROM_EMAIL,
-        "to": [to_email],
+        "secret": secret,
+        "to": to_email,
         "subject": subject,
         "text": message,
     }
 
     request = urllib.request.Request(
-        url="https://api.resend.com/emails",
+        url=endpoint,
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "LifeLink/1.0",
         },
         method="POST",
     )
 
-    with urllib.request.urlopen(request, timeout=10) as response:
-        return json.loads(response.read().decode("utf-8"))
+    try:
+        # urllib follows the Google Apps Script content redirect.
+        with urllib.request.urlopen(request, timeout=20) as response:
+            response_body = response.read().decode("utf-8")
 
+        result = json.loads(response_body)
+
+    except urllib.error.HTTPError as exc:
+        error_body = exc.read().decode("utf-8", errors="replace")
+        logger.error(
+            "Google Apps Script HTTP error %s: %s",
+            exc.code,
+            error_body,
+        )
+        raise RuntimeError(
+            f"Google Apps Script HTTP error: {exc.code}"
+        ) from exc
+
+    except urllib.error.URLError as exc:
+        logger.exception("Google Apps Script connection failed.")
+        raise RuntimeError(
+            "Could not connect to Google Apps Script."
+        ) from exc
+
+    except (TimeoutError, OSError, ValueError) as exc:
+        logger.exception("Google Apps Script email request failed.")
+        raise RuntimeError(
+            "Google Apps Script email request failed."
+        ) from exc
+
+    if not isinstance(result, dict) or not result.get("ok"):
+        error_message = (
+            result.get("error", "Unknown email service error.")
+            if isinstance(result, dict)
+            else "Invalid response from Google Apps Script."
+        )
+
+        logger.error("LifeLink email service rejected request: %s", error_message)
+        raise RuntimeError(error_message)
+
+    logger.info("LifeLink password reset email sent successfully.")
+    return result
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -70,7 +121,9 @@ class PasswordResetRequestView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer = PasswordResetRequestSerializer(
+            data=request.data
+        )
         serializer.is_valid(raise_exception=True)
 
         email = serializer.validated_data["email"].strip()
@@ -94,26 +147,30 @@ class PasswordResetRequestView(APIView):
 
             message = (
                 "We received a request to reset your LifeLink password.\n\n"
-                f"Use this link to reset your password:\n{reset_url}\n\n"
+                "Use this link to reset your password:\n"
+                f"{reset_url}\n\n"
                 "If you did not request this, you can ignore this email."
             )
 
             try:
-                send_resend_email(
+                result = send_lifelink_email(
                     to_email=user.email,
                     subject="LifeLink Password Reset",
                     message=message,
                 )
-            except (
-                urllib.error.URLError,
-                TimeoutError,
-                OSError,
-                RuntimeError,
-                ValueError,
-            ):
-                logger.exception("LifeLink password reset email failed.")
 
-        # Do not reveal whether the email address has an account.
+                logger.info(
+                    "Password reset email accepted by Resend. Email ID: %s",
+                    result.get("id", "unknown"),
+                )
+
+            except (RuntimeError, OSError, ValueError) as error:
+                logger.error(
+                    "LifeLink password reset email failed: %s",
+                    error,
+                )
+
+        # Never reveal whether an account exists for the submitted email.
         return Response(
             {
                 "detail": (
@@ -129,11 +186,15 @@ class PasswordResetConfirmView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer = PasswordResetConfirmSerializer(
+            data=request.data
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
         return Response(
-            {"detail": "Password has been reset successfully."},
+            {
+                "detail": "Password has been reset successfully."
+            },
             status=status.HTTP_200_OK,
         )

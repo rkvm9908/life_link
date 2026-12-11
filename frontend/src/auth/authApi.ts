@@ -1,3 +1,4 @@
+
 import { apiClient } from "../api/client";
 import { tokenStore } from "./tokenStore";
 
@@ -9,6 +10,16 @@ import type {
   RegisteredUser,
 } from "../types/auth";
 
+interface PasswordResetResponse {
+  detail: string;
+}
+
+interface PasswordResetConfirmPayload {
+  uid: string;
+  token: string;
+  new_password: string;
+}
+
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<AuthTokens> {
     const response = await apiClient.post<AuthTokens>(
@@ -17,7 +28,6 @@ export const authApi = {
     );
 
     tokenStore.setTokens(response.data);
-
     return response.data;
   },
 
@@ -32,6 +42,25 @@ export const authApi = {
 
   async getCurrentUser(): Promise<AuthUser> {
     const response = await apiClient.get<AuthUser>("/auth/me/");
+    return response.data;
+  },
+
+  async requestPasswordReset(email: string): Promise<PasswordResetResponse> {
+    const response = await apiClient.post<PasswordResetResponse>(
+      "/auth/password-reset/",
+      { email },
+    );
+
+    return response.data;
+  },
+
+  async confirmPasswordReset(
+    payload: PasswordResetConfirmPayload,
+  ): Promise<PasswordResetResponse> {
+    const response = await apiClient.post<PasswordResetResponse>(
+      "/auth/password-reset/confirm/",
+      payload,
+    );
 
     return response.data;
   },

@@ -155,14 +155,12 @@ DEFAULT_FROM_EMAIL = env(
 )
 
 # Resend HTTP API configuration
-RESEND_API_KEY = env("RESEND_API_KEY", default="")
+# Google Apps Script email configuration
+GAS_WEB_APP_URL = env("GAS_WEB_APP_URL", default="")
+GAS_SHARED_SECRET = env("GAS_SHARED_SECRET", default="")
 
 FRONTEND_URL = env(
     "FRONTEND_URL",
     default="http://localhost:5173",
 )
 
-DEFAULT_FROM_EMAIL = env(
-    "DEFAULT_FROM_EMAIL",
-    default="LifeLink <onboarding@resend.dev>",
-)
