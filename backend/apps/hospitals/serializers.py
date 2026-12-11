@@ -47,14 +47,19 @@ class HospitalSerializer(serializers.ModelSerializer):
 
     def validate_pincode(self, value):
         value = value.strip()
-        if not value:
-            raise serializers.ValidationError("Pincode is required.")
+        if not value.isdigit() or len(value) != 6:
+            raise serializers.ValidationError(
+                "Pincode must contain exactly 6 digits."
+            )
         return value
 
     def validate_phone(self, value):
         value = value.strip()
-        if not value:
-            raise serializers.ValidationError("Phone number is required.")
+        digits = value.replace("+", "", 1)
+        if not digits.isdigit() or not 10 <= len(digits) <= 15:
+            raise serializers.ValidationError(
+                "Enter a valid phone number with 10 to 15 digits."
+            )
         return value
 
 

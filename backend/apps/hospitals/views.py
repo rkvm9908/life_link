@@ -40,19 +40,26 @@ class HospitalViewSet(
 
     def get_queryset(self):
         queryset = super().get_queryset()
-
         city = self.request.query_params.get("city")
+        name = self.request.query_params.get("name")
+        pincode = self.request.query_params.get("pincode")
         active = self.request.query_params.get("is_active")
-
         if city:
-            queryset = queryset.filter(city__iexact=city.strip())
-
+            queryset = queryset.filter(city__icontains=city.strip())
+        if name:
+            queryset = queryset.filter(name__icontains=name.strip())
+        if pincode:
+            queryset = queryset.filter(pincode__startswith=pincode.strip())
         if active is not None:
-            if active.lower() in ("true", "1"):
-                queryset = queryset.filter(is_active=True)
-            elif active.lower() in ("false", "0"):
-                queryset = queryset.filter(is_active=False)
-
+            value = active.lower()
+            if value not in ("true", "false", "1", "0"):
+                from rest_framework.exceptions import ValidationError
+                raise ValidationError({
+                    "is_active": "Use true or false."
+                })
+            queryset = queryset.filter(
+                is_active=value in ("true", "1")
+            )
         return queryset
 
     @transaction.atomic
