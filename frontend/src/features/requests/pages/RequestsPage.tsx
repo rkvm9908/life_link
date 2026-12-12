@@ -1,8 +1,9 @@
+
 import "./RequestsPage.css";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle,CalendarDays, Check,
+  AlertCircle, CalendarDays, Check,
   CheckCircle2, ChevronLeft, ChevronRight, Clock3, Droplet,
   FilePlus2, Layers3, ListFilter, PackageCheck,
   RotateCcw, ShieldCheck, X, XCircle, Activity,
@@ -79,19 +80,72 @@ function getToday() {
   return date.toISOString().slice(0, 10);
 }
 
-function formatDate(value: string) {
+/**
+ * Safely parses both date-only values (YYYY-MM-DD)
+ * and ISO date-time values returned by the API.
+ */
+function parseDateValue(value?: string | null): Date | null {
+  if (!value || typeof value !== "string") {
+    return null;
+  }
+
+  const normalized = value.trim();
+
+  if (!normalized) {
+    return null;
+  }
+
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalized);
+
+  let date: Date;
+
+  if (dateOnlyMatch) {
+    const year = Number(dateOnlyMatch[1]);
+    const month = Number(dateOnlyMatch[2]);
+    const day = Number(dateOnlyMatch[3]);
+
+    date = new Date(year, month - 1, day);
+
+    // Reject invalid dates such as 2026-02-31.
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return null;
+    }
+  } else {
+    date = new Date(normalized);
+  }
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatDate(value?: string | null) {
+  const date = parseDateValue(value);
+
+  if (!date) {
+    return "Date unavailable";
+  }
+
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  }).format(date);
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value?: string | null) {
+  const date = parseDateValue(value);
+
+  if (!date) {
+    return "Date unavailable";
+  }
+
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(new Date(value));
+  }).format(date);
 }
 
 function titleCase(value: string) {
