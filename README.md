@@ -1,147 +1,306 @@
-# 🩸 LifeLink — Blood Bank Management System
+# 🩸 LifeLink
+### Smart Blood Bank Management System
 
 <p align="center">
-  <strong>Connecting Blood Donors, Recipients & Blood Banks Through Technology.</strong>
+  <strong>Connecting Lives Through Technology.</strong>
+  <br />
+  A modern digital platform for blood donation, blood inventory management, and emergency blood request coordination.
 </p>
 
 <p align="center">
-  A modern, role-based blood bank management platform designed to make blood donation coordination, inventory tracking, and blood request management more accessible and efficient.
+  <img src="https://img.shields.io/badge/Project-Full%20Stack-2563EB?style=for-the-badge" alt="Full Stack Project" />
+  <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/Backend-Django-092E20?style=for-the-badge&logo=django" alt="Django" />
+  <img src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql" alt="PostgreSQL" />
+</p>
+
+<p align="center">
+  <a href="https://life-link-delta-nine.vercel.app/">Live Application</a> •
+  <a href="https://life-link-tt9j.onrender.com/api/docs/">API Documentation</a> •
+  <a href="https://github.com/rkvm9908/life_link">Source Code</a>
 </p>
 
 ---
 
-## 📌 About the Project
+## 📖 Overview
 
-**LifeLink** is a full-stack Blood Bank Management System built to simplify the process of managing blood donors, blood inventory, and recipient requests through a centralized digital platform.
+**LifeLink** is a full-stack Blood Bank Management System designed to modernize the way blood banks manage donors, blood inventory, hospitals, and recipient requests.
 
-The project follows a modern client-server architecture, with a React frontend communicating with a Django REST API and a PostgreSQL database.
+Traditional blood bank operations can involve fragmented records, delayed communication, and difficulty tracking blood availability. LifeLink brings these essential operations together in one centralized web application.
 
-LifeLink is being developed with a focus on secure authentication, role-based access control, reliable data management, and a responsive user experience.
+The platform provides dedicated experiences for administrators, staff members, donors, and recipients, supported by a secure REST API and a PostgreSQL database.
 
-## 🎯 Project Objectives
+Built with React, TypeScript, Django REST Framework, and PostgreSQL, LifeLink focuses on usability, security, maintainability, and real-world deployment.
 
-- Digitize blood bank operations and reduce manual record management.
-- Provide a centralized platform for donor and recipient management.
-- Improve visibility into blood stock availability.
-- Support efficient blood request coordination.
-- Protect sensitive user information through role-based permissions.
-- Build a scalable, maintainable, and deployment-ready application.
+## 🌟 Why LifeLink?
 
-## ✨ Key Features
+- **Centralized Management:** Manage blood donors, hospitals, inventory, and requests in one place.
+- **Real-time Stock Visibility:** Make blood group availability easier to monitor.
+- **Secure Access:** Control application features through role-based permissions.
+- **Efficient Coordination:** Organize blood requests through a structured workflow.
+- **Expiry Awareness:** Track blood units and identify units approaching expiry.
+- **Responsive Experience:** Access the application across desktop and mobile devices.
 
-### 🔐 Authentication & Authorization
-- Email-based user authentication.
+## ✨ Features
+
+### 🔐 Authentication & User Management
+- Email-based registration and login.
 - JWT access and refresh token authentication.
-- Role-based user management.
-- Secure registration for donors and recipients.
-- Protected API endpoints.
+- Secure password validation.
+- Role-based access control.
+- Protected routes and API endpoints.
 - User profile management.
+- Token refresh support.
 
 ### 🩸 Donor Management
-- Donor profile management.
-- Blood group and personal details.
-- Donation eligibility tracking.
+- Donor registration and profile management.
+- Blood group information.
+- Date of birth and donor eligibility information.
+- Weight and location details.
 - Donor availability management.
+- Donation history.
 
-### 🏥 Blood Inventory Management
+### 🧪 Blood Inventory Management
+- Blood unit creation and management.
 - Blood group-wise stock tracking.
-- Blood unit management.
-- Expiry monitoring.
 - Blood component categorization.
-- Stock availability tracking.
+- Expiry date monitoring.
+- Expiring-unit alerts.
+- Public blood stock availability.
+- Inventory access restrictions.
 
 ### 📋 Blood Request Management
 - Blood request submission.
+- Blood group and quantity selection.
+- Request urgency management.
 - Request status tracking.
-- Urgency-based request handling.
-- Request approval and fulfilment workflow.
+- Approval and rejection workflow.
+- Request cancellation.
+- Request fulfilment workflow.
 
-*Note: Features are being implemented progressively. Refer to the project roadmap for development status.*
+### 🏥 Hospital Management
+- Hospital directory.
+- Hospital information management.
+- Hospital listing and details.
+- Hospital-based blood bank coordination.
 
-## 🛠️ Technology Stack
+### 🔔 Notifications & Alerts
+- Notification and alert management.
+- Blood stock and operational alert support.
+- Configurable low-stock threshold.
 
-| Layer | Technologies |
-|---|---|
-| Frontend | React, TypeScript, Vite |
-| Styling | Tailwind CSS, shadcn/ui |
-| State & Data | TanStack Query |
-| Routing | React Router |
-| HTTP Client | Axios |
-| Charts | Recharts |
-| Backend | Python 3.12, Django 5.x |
-| API | Django REST Framework |
-| Authentication | SimpleJWT |
-| API Documentation | drf-spectacular / Swagger |
-| Database | PostgreSQL |
-| Static Files | WhiteNoise |
-| Application Server | Gunicorn |
-| Deployment | Vercel, Render |
-| Database Hosting | Neon PostgreSQL |
-| Testing | pytest, pytest-django |
+### 📊 Dashboard & Analytics
+- Overview of blood bank operations.
+- Blood stock summaries.
+- Operational statistics.
+- Visual data representation.
 
-## 🏗️ System Architecture
-
-```mermaid
-flowchart TD
-    A["React + Vite Frontend"]
-    B["Django REST API"]
-    C["JWT Authentication"]
-    D["PostgreSQL Database"]
-
-    A -->|"HTTPS / REST API"| B
-    B --> C
-    B --> D
-```
-
-### Application Architecture
-
-- **Frontend:** Provides the user interface for donors, recipients, staff, and administrators.
-- **Backend:** Handles business logic, authentication, validation, and API requests.
-- **Database:** Stores user profiles, donor information, blood inventory, and request records.
-- **Authentication:** Uses JWT tokens to secure API communication.
+*Feature availability may depend on the configured user role and deployed application version.*
 
 ## 👥 User Roles
 
-| Role | Responsibility |
+| Role | Access & Responsibilities |
 |---|---|
-| Admin | Manage and oversee the application |
-| Staff | Manage blood inventory and blood requests |
-| Donor | Maintain donor profile and availability |
-| Recipient | Manage personal details and blood requests |
+| **Admin** | Manage users, oversee operations, and access administrative features. |
+| **Staff** | Manage blood inventory, hospitals, and blood requests. |
+| **Donor** | Manage donor profile, availability, and donation information. |
+| **Recipient** | Manage recipient profile and submit or track blood requests. |
+
+Each role is protected by backend permission rules to prevent unauthorized access.
+
+## 🛠️ Technology Stack
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| React | Component-based user interface |
+| TypeScript | Type-safe development |
+| Vite | Development server and build tool |
+| Tailwind CSS | Utility-first styling |
+| shadcn/ui | UI components |
+| TanStack Query | Server-state management |
+| React Router | Application routing |
+| Axios | API communication |
+| Recharts | Data visualization |
+| Lucide React | Icons |
+
+### Backend
+
+| Technology | Purpose |
+|---|---|
+| Python 3.12 | Backend programming language |
+| Django 5.x | Web framework |
+| Django REST Framework | REST API development |
+| SimpleJWT | Token-based authentication |
+| PostgreSQL | Relational database |
+| django-cors-headers | Cross-origin resource sharing |
+| drf-spectacular | API schema and Swagger documentation |
+| WhiteNoise | Static file serving |
+| Gunicorn | Production application server |
+| pytest | Automated testing |
+
+### Deployment & Infrastructure
+
+| Platform | Responsibility |
+|---|---|
+| Vercel | Frontend hosting |
+| Render | Backend API hosting |
+| Neon | Managed PostgreSQL database |
+| GitHub | Source code and version control |
+
+## 🏗️ System Architecture
+
+LifeLink follows a three-tier client-server architecture.
+
+```mermaid
+flowchart TB
+    U["Users: Admin / Staff / Donor / Recipient"]
+    F["React + TypeScript Frontend"]
+    A["Django REST Framework API"]
+    J["JWT Authentication & Permissions"]
+    D[("Neon PostgreSQL Database")]
+
+    U --> F
+    F -->|"HTTPS / Axios"| A
+    A --> J
+    J --> D
+```
+
+### Production Deployment Architecture
+
+```mermaid
+flowchart LR
+    U["Browser"]
+    V["Vercel<br/>React Frontend"]
+    R["Render<br/>Django API"]
+    N[("Neon<br/>PostgreSQL")]
+
+    U --> V
+    V -->|"HTTPS + JWT"| R
+    R --> N
+```
+
+## 📂 Project Structure
+
+```text
+life_link/
+│
+├── backend/
+│   ├── apps/
+│   │   ├── accounts/
+│   │   ├── core/
+│   │   ├── donors/
+│   │   ├── inventory/
+│   │   ├── hospitals/
+│   │   ├── blood_requests/
+│   │   ├── recipients/
+│   │   └── notifications/
+│   │
+│   ├── config/
+│   │   ├── settings/
+│   │   │   ├── base.py
+│   │   │   ├── dev.py
+│   │   │   ├── prod.py
+│   │   │   └── test.py
+│   │   ├── urls.py
+│   │   └── wsgi.py
+│   │
+│   ├── requirements/
+│   ├── Dockerfile
+│   ├── docker-compose.yml
+│   ├── pytest.ini
+│   └── manage.py
+│
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── features/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   └── utils/
+│   │
+│   ├── public/
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── tsconfig.json
+│
+└── README.md
+```
 
 ## 🔑 API Documentation
 
-The backend API is versioned under:
+All backend APIs are organized under the `/api/v1/` namespace.
 
-```text
-/api/v1/
-```
+### Authentication
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/v1/auth/register/` | Register a new user |
-| POST | `/api/v1/auth/login/` | Authenticate using email and password |
-| POST | `/api/v1/auth/refresh/` | Refresh JWT access token |
-| GET | `/api/v1/auth/me/` | Retrieve authenticated user |
-| PATCH | `/api/v1/auth/me/` | Update user information |
+| POST | `/api/v1/auth/register/` | Register a user |
+| POST | `/api/v1/auth/login/` | Login and obtain JWT tokens |
+| POST | `/api/v1/auth/refresh/` | Refresh access token |
+| GET | `/api/v1/auth/me/` | Get current user |
+| PATCH | `/api/v1/auth/me/` | Update current user |
 
-### API Documentation & Health Check
+### Donors
 
-| Resource | Local URL |
-|---|---|
-| Swagger UI | `http://localhost:8000/api/docs/` |
-| API Health | `http://localhost:8000/api/v1/health/` |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/donors/` | List donors |
+| GET | `/api/v1/donors/me/` | Get own donor profile |
+| PUT | `/api/v1/donors/me/` | Create or update own profile |
+| GET | `/api/v1/donors/{id}/` | Get donor details |
 
-## 💻 Getting Started
+### Inventory & Donations
 
-Follow these instructions to run the backend locally.
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/inventory/units/` | List blood units |
+| POST | `/api/v1/inventory/units/` | Create a blood unit |
+| GET | `/api/v1/inventory/stock/` | Get inventory stock |
+| GET | `/api/v1/inventory/stock/public/` | Get public stock summary |
+| GET | `/api/v1/inventory/expiring/` | Get expiring units |
+| POST | `/api/v1/inventory/donations/` | Record a donation |
+| GET | `/api/v1/inventory/donations/mine/` | Get own donation history |
+| GET | `/api/v1/inventory/compatibility/` | Check blood compatibility |
+
+### Blood Requests
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET / POST | `/api/v1/blood-requests/` | List or create requests |
+| GET | `/api/v1/blood-requests/{id}/` | Request details |
+| POST | `/api/v1/blood-requests/{id}/approve/` | Approve a request |
+| POST | `/api/v1/blood-requests/{id}/reject/` | Reject a request |
+| POST | `/api/v1/blood-requests/{id}/cancel/` | Cancel a request |
+| POST | `/api/v1/blood-requests/{id}/fulfil/` | Fulfil a request |
+
+### Other Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/recipients/me/` | Recipient profile |
+| GET | `/api/v1/hospitals/directory/` | Hospital directory |
+| GET | `/api/v1/notifications/alerts/` | Notifications and alerts |
+| GET | `/api/v1/health/` | API health check |
+
+### Interactive API Documentation
+
+Explore and test API endpoints using Swagger UI:
+
+**[Open LifeLink Swagger Documentation](https://life-link-tt9j.onrender.com/api/docs/)**
+
+## 🚀 Getting Started
+
+Follow these steps to run LifeLink locally.
 
 ### Prerequisites
 
 - Python 3.12+
+- Node.js and npm
 - Git
-- Node.js and npm (for the frontend)
-- PostgreSQL (optional for local development; SQLite fallback is configured)
+- PostgreSQL (optional for local development because SQLite fallback is configured)
 
 ### 1. Clone the Repository
 
@@ -150,166 +309,250 @@ git clone https://github.com/rkvm9908/life_link.git
 cd life_link
 ```
 
-### 2. Set Up the Backend
+### 2. Backend Setup
 
 ```bash
 cd backend
 ```
 
-Create a virtual environment:
+Create a Python virtual environment:
 
-**Windows:**
+**Windows PowerShell**
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux:**
+**macOS / Linux**
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Dependencies
+Install dependencies:
 
 ```bash
 pip install -r requirements/dev.txt
 ```
 
-### 4. Configure Environment Variables
+### 3. Configure Backend Environment
 
-Copy the example environment file:
-
-**Windows:**
-```powershell
-Copy-Item .env.example .env
-```
-
-**macOS / Linux:**
-```bash
-cp .env.example .env
-```
-
-Update `.env` with your local configuration:
+Create a `.env` file inside the `backend/` directory using `.env.example`.
 
 ```env
-SECRET_KEY=your-secure-secret-key
+SECRET_KEY=your-secret-key
 ALLOWED_HOSTS=localhost,127.0.0.1
 CORS_ALLOWED_ORIGINS=http://localhost:5173
 CSRF_TRUSTED_ORIGINS=
+DATABASE_URL=
+LOW_STOCK_THRESHOLD_UNITS=5
 ```
 
-For PostgreSQL, configure `DATABASE_URL` using your database connection string.
+For local SQLite development, `DATABASE_URL` may be left empty.
 
-**Important:** Never commit `.env` files, database passwords, or production secrets to GitHub.
+For PostgreSQL, provide a valid connection URL.
 
-### 5. Apply Database Migrations
+**Never commit secrets or production database credentials to GitHub.**
+
+### 4. Apply Database Migrations
 
 ```bash
 python manage.py migrate
 ```
 
-### 6. Create an Admin Account
+### 5. Create an Administrator
 
 ```bash
 python manage.py createsuperuser
 ```
 
-Use your own email and password. No default administrator credentials are provided.
-
-### 7. Start the Development Server
+### 6. Start the Backend
 
 ```bash
 python manage.py runserver
 ```
 
-Backend API will be available at:
+Backend:
 
-```text
-http://localhost:8000/
-```
+`http://127.0.0.1:8000/`
 
-### 8. Run Tests
+Swagger:
+
+`http://127.0.0.1:8000/api/docs/`
+
+Health check:
+
+`http://127.0.0.1:8000/api/v1/health/`
+
+### 7. Frontend Setup
+
+Open a new terminal:
 
 ```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create `.env` from `.env.example`:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Frontend:
+
+`http://localhost:5173/`
+
+### 8. Build & Quality Checks
+
+Frontend production build:
+
+```bash
+npm run build
+```
+
+Frontend lint:
+
+```bash
+npm run lint
+```
+
+Backend tests:
+
+```bash
+cd backend
 pytest
 ```
 
-## ☁️ Deployment Architecture
+## ☁️ Production Deployment
 
-LifeLink is designed to use free-tier hosting services.
+LifeLink uses a cloud deployment architecture designed around free-tier services.
 
-| Component | Platform |
+### Frontend — Vercel
+
+- Connect the GitHub repository.
+- Set the frontend root directory to `frontend`.
+- Configure the build command as `npm run build`.
+- Configure the output directory as `dist`.
+- Set `VITE_API_BASE_URL` to the deployed backend API URL.
+
+### Backend — Render
+
+- Connect the GitHub repository.
+- Set the root directory to `backend`.
+- Select Docker deployment.
+- Use the existing `Dockerfile`.
+- Configure production environment variables.
+- Set the health check path to `/api/v1/health/`.
+
+### Database — Neon
+
+- Create a PostgreSQL database.
+- Configure `DATABASE_URL` in Render.
+- Use the SSL-enabled database connection string.
+- Apply migrations during deployment.
+
+### Production Environment Variables
+
+| Variable | Purpose |
 |---|---|
-| Frontend | Vercel |
-| Backend API | Render |
-| PostgreSQL Database | Neon |
+| `SECRET_KEY` | Django secret key |
+| `ALLOWED_HOSTS` | Allowed backend hostnames |
+| `DATABASE_URL` | Neon PostgreSQL connection |
+| `CORS_ALLOWED_ORIGINS` | Authorized frontend origins |
+| `CSRF_TRUSTED_ORIGINS` | Trusted HTTPS frontend origins |
+| `LOW_STOCK_THRESHOLD_UNITS` | Low-stock alert threshold |
+| `FRONTEND_URL` | Frontend base URL |
 
-```text
-User
-  |
-  v
-Vercel — React Frontend
-  |
-  | HTTPS + JWT
-  v
-Render — Django REST API
-  |
-  v
-Neon — PostgreSQL Database
-```
+## 🔐 Security
 
-*Deployment configuration and production verification are maintained separately from local development.*
+Security is an important part of LifeLink's architecture.
 
-## 🔒 Security Considerations
+- JWT authentication for protected API access.
+- Role-based permissions for sensitive operations.
+- Backend-controlled user roles and ownership.
+- Environment-based secret management.
+- Django password validation.
+- CORS and CSRF origin configuration.
+- API request throttling.
+- Restricted access to donor information.
+- Server-side validation of incoming data.
 
-- JWT-based authentication.
-- Role-based API permissions.
-- Server-side input validation.
-- Sensitive configuration stored in environment variables.
-- User roles and ownership are controlled by the backend.
-- Donor contact information is restricted to authorized staff and administrators.
-- No default production passwords or credentials.
+## 🧪 Testing & Quality
 
-## 🧪 Testing
+The backend uses pytest and pytest-django for automated testing.
 
-Automated backend tests are written using:
-
-- pytest
-- pytest-django
-- Django REST Framework test utilities
-
-Run the test suite:
+Run the backend test suite:
 
 ```bash
 pytest
 ```
+
+Run frontend checks:
+
+```bash
+npm run lint
+npm run build
+```
+
+## 🗺️ Project Development Status
+
+| Development Phase | Status |
+|---|---|
+| Project setup & authentication | ✅ Completed |
+| Donor & inventory management | ✅ Completed |
+| Blood requests & hospital management | ✅ Completed |
+| Frontend integration | ✅ Completed |
+| Donor, inventory & request interfaces | ✅ Completed |
+| Notifications & analytics | ✅ Completed |
+| Testing & deployment | ✅ Completed |
+
+## 🔮 Future Enhancements
+
+Potential improvements for future versions:
+
+- Real-time donor availability notifications.
+- Location-based donor discovery.
+- Advanced blood demand analytics.
+- Mobile application support.
+- Enhanced reporting and export features.
+- Automated emergency request notifications.
 
 ## 🤝 Contributing
 
-Contributions, suggestions, and improvements are welcome.
+Contributions and suggestions are welcome.
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Make your changes.
-4. Run the relevant tests.
+1. Fork this repository.
+2. Create a new feature branch.
+3. Implement your changes.
+4. Run the relevant tests and checks.
 5. Submit a pull request with a clear description.
 
 ## 👨‍💻 Author
 
 **LifeLink — Blood Bank Management System**
 
-Developed as a full-stack software engineering project using modern web technologies.
+Developed as a full-stack web application using React, TypeScript, Django REST Framework, and PostgreSQL.
 
-**GitHub Repository:**  
+**Repository:**  
 https://github.com/rkvm9908/life_link
 
 ---
 
 <p align="center">
-  <strong>Every Drop Counts. Every Connection Matters. ❤️</strong>
-</p>
-
-<p align="center">
-  Built with dedication to make blood donation coordination smarter and more accessible.
+  <h3>❤️ Every Drop Counts. Every Life Matters.</h3>
+  <strong>LifeLink — Connecting Donors. Supporting Recipients. Saving Lives.</strong>
 </p>
