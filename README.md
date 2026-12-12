@@ -149,38 +149,6 @@ Each role is protected by backend permission rules to prevent unauthorized acces
 | Neon | Managed PostgreSQL database |
 | GitHub | Source code and version control |
 
-## 🏗️ System Architecture
-
-LifeLink follows a three-tier client-server architecture.
-
-```mermaid
-flowchart TB
-    U["Users: Admin / Staff / Donor / Recipient"]
-    F["React + TypeScript Frontend"]
-    A["Django REST Framework API"]
-    J["JWT Authentication & Permissions"]
-    D[("Neon PostgreSQL Database")]
-
-    U --> F
-    F -->|"HTTPS / Axios"| A
-    A --> J
-    J --> D
-```
-
-### Production Deployment Architecture
-
-```mermaid
-flowchart LR
-    U["Browser"]
-    V["Vercel<br/>React Frontend"]
-    R["Render<br/>Django API"]
-    N[("Neon<br/>PostgreSQL")]
-
-    U --> V
-    V -->|"HTTPS + JWT"| R
-    R --> N
-```
-
 ## 📂 Project Structure
 
 ```text
