@@ -1,5 +1,7 @@
+
 import "./HospitalsPage.css";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2, CheckCircle2, ChevronRight, Clock3, Mail,
@@ -230,9 +232,9 @@ export function HospitalsPage() {
   });
 
   const allHospitals = useMemo(
-     () => hospitalsQuery.data?.results ?? [],
-     [hospitalsQuery.data?.results],
-    );
+    () => hospitalsQuery.data?.results ?? [],
+    [hospitalsQuery.data?.results],
+  );
 
   const hospitals = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -483,13 +485,20 @@ export function HospitalsPage() {
         )}
       </Card>
 
-      {showForm && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      {showForm && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-end justify-center overflow-y-auto bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowForm(false);
+            }
+          }}
+        >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="hospital-form-title"
-            className="my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-outline bg-surface p-5 shadow-2xl sm:rounded-3xl sm:p-7"
+            className="my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-outline bg-surface p-5 shadow-2xl sm:rounded-3xl sm:p-7"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -629,7 +638,8 @@ export function HospitalsPage() {
               </div>
             </form>
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
