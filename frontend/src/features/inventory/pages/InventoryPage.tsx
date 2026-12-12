@@ -1,5 +1,7 @@
+
 import "./InventoryPage.css";
 import { useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useToast } from "../../../providers/ToastProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
@@ -642,7 +644,97 @@ export function InventoryPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile card layout */}
+            <div className="space-y-3 p-3 sm:hidden">
+              {unitsQuery.data.results.map((unit) => (
+                <article
+                  key={unit.id}
+                  className="rounded-2xl border border-outline bg-surface p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-lg font-bold text-brand">
+                        {unit.blood_group}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-content">
+                          {COMPONENTS.find(
+                            (component) => component.value === unit.component,
+                          )?.label ?? unit.component}
+                        </p>
+                        <p className="mt-1 text-xs text-content-muted">
+                          Unit #{unit.id}
+                        </p>
+                      </div>
+                    </div>
+                    <StatusBadge status={unit.status} />
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-surface-muted/50 p-3">
+                    <div>
+                      <p className="text-[11px] font-medium text-content-muted">
+                        Volume
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-content">
+                        {unit.volume_ml.toLocaleString("en-IN")} ml
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-medium text-content-muted">
+                        Collected date
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-content">
+                        {formatDate(unit.collected_on)}
+                      </p>
+                    </div>
+                    <div className="col-span-2 border-t border-outline pt-3">
+                      <p className="text-[11px] font-medium text-content-muted">
+                        Expiry date
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-content">
+                        {formatDate(unit.expires_on)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <label className="block">
+                      <span className={labelClass}>Update status</span>
+                      <select
+                        aria-label={`Update status for blood unit ${unit.id}`}
+                        value={unit.status}
+                        disabled={
+                          statusMutation.isPending &&
+                          statusMutation.variables?.id === unit.id
+                        }
+                        onChange={(event) =>
+                          statusMutation.mutate({
+                            id: unit.id,
+                            status: event.target.value as BloodUnitStatus,
+                          })
+                        }
+                        className={fieldClass}
+                      >
+                        {STATUSES.map((status) => (
+                          <option key={status.value} value={status.value}>
+                            {status.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {statusMutation.isPending &&
+                      statusMutation.variables?.id === unit.id && (
+                        <p className="mt-1.5 text-xs text-content-muted">
+                          Updating status...
+                        </p>
+                      )}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop table layout */}
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[1050px] text-left">
                 <thead className="bg-surface-muted/70">
                   <tr className="text-xs font-semibold uppercase tracking-wide text-content-muted">
@@ -769,178 +861,180 @@ export function InventoryPage() {
         )}
       </Card>
 
-      {showCreateForm && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowCreateForm(false);
-            }
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-unit-title"
-            className="my-auto w-full max-w-xl rounded-2xl border border-outline bg-surface p-5 shadow-2xl sm:p-7"
+      {showCreateForm &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setShowCreateForm(false);
+              }
+            }}
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
-                  New inventory record
-                </p>
-                <h2
-                  id="create-unit-title"
-                  className="mt-2 text-xl font-bold text-content"
-                >
-                  Add blood unit
-                </h2>
-                <p className="mt-1 text-sm text-content-secondary">
-                  Register a collected unit in the blood bank inventory.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                aria-label="Close form"
-                onClick={() => setShowCreateForm(false)}
-                className="rounded-xl p-2 text-content-muted transition hover:bg-surface-muted hover:text-content"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="mt-6 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label>
-                  <span className={labelClass}>Blood group</span>
-                  <select
-                    required
-                    value={form.blood_group}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        blood_group: event.target.value as CreateBloodUnitPayload["blood_group"],
-                      }))
-                    }
-                    className={fieldClass}
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="create-unit-title"
+              className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-outline bg-surface p-5 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-7"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
+                    New inventory record
+                  </p>
+                  <h2
+                    id="create-unit-title"
+                    className="mt-2 text-xl font-bold text-content"
                   >
-                    {BLOOD_GROUPS.map((group) => (
-                      <option key={group} value={group}>
-                        {group}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  <span className={labelClass}>Component</span>
-                  <select
-                    required
-                    value={form.component}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        component: event.target.value as BloodComponent,
-                      }))
-                    }
-                    className={fieldClass}
-                  >
-                    {COMPONENTS.map((component) => (
-                      <option key={component.value} value={component.value}>
-                        {component.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <label className="block">
-                <span className={labelClass}>Volume (ml)</span>
-                <input
-                  required
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={form.volume_ml}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      volume_ml: event.target.value,
-                    }))
-                  }
-                  className={fieldClass}
-                  placeholder="450"
-                />
-              </label>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label>
-                  <span className={labelClass}>Collection date</span>
-                  <input
-                    required
-                    type="date"
-                    max={getToday()}
-                    value={form.collected_on}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        collected_on: event.target.value,
-                      }))
-                    }
-                    className={fieldClass}
-                  />
-                </label>
-
-                <label>
-                  <span className={labelClass}>Expiry date</span>
-                  <input
-                    type="date"
-                    min={form.collected_on}
-                    value={form.expires_on}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        expires_on: event.target.value,
-                      }))
-                    }
-                    className={fieldClass}
-                  />
-                  <span className="mt-1.5 block text-xs leading-5 text-content-muted">
-                    Leave blank to use the backend component shelf-life rule.
-                  </span>
-                </label>
-              </div>
-
-              {formError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
-                >
-                  {formError}
+                    Add blood unit
+                  </h2>
+                  <p className="mt-1 text-sm text-content-secondary">
+                    Register a collected unit in the blood bank inventory.
+                  </p>
                 </div>
-              )}
 
-              <div className="flex flex-col-reverse gap-3 border-t border-outline pt-5 sm:flex-row sm:justify-end">
-                <Button
+                <button
                   type="button"
-                  variant="outline"
+                  aria-label="Close form"
                   onClick={() => setShowCreateForm(false)}
+                  className="rounded-xl p-2 text-content-muted transition hover:bg-surface-muted hover:text-content"
                 >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  loading={createMutation.isPending}
-                  leftIcon={!createMutation.isPending ? <Plus className="size-4" /> : undefined}
-                >
-                  Save blood unit
-                </Button>
+                  <X className="size-5" />
+                </button>
               </div>
-            </form>
-          </section>
-        </div>
-      )}
+
+              <form onSubmit={handleCreate} className="mt-6 space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label>
+                    <span className={labelClass}>Blood group</span>
+                    <select
+                      required
+                      value={form.blood_group}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          blood_group: event.target.value as CreateBloodUnitPayload["blood_group"],
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      {BLOOD_GROUPS.map((group) => (
+                        <option key={group} value={group}>
+                          {group}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    <span className={labelClass}>Component</span>
+                    <select
+                      required
+                      value={form.component}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          component: event.target.value as BloodComponent,
+                        }))
+                      }
+                      className={fieldClass}
+                    >
+                      {COMPONENTS.map((component) => (
+                        <option key={component.value} value={component.value}>
+                          {component.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <label className="block">
+                  <span className={labelClass}>Volume (ml)</span>
+                  <input
+                    required
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={form.volume_ml}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        volume_ml: event.target.value,
+                      }))
+                    }
+                    className={fieldClass}
+                    placeholder="450"
+                  />
+                </label>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label>
+                    <span className={labelClass}>Collection date</span>
+                    <input
+                      required
+                      type="date"
+                      max={getToday()}
+                      value={form.collected_on}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          collected_on: event.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </label>
+
+                  <label>
+                    <span className={labelClass}>Expiry date</span>
+                    <input
+                      type="date"
+                      min={form.collected_on}
+                      value={form.expires_on}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          expires_on: event.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                    <span className="mt-1.5 block text-xs leading-5 text-content-muted">
+                      Leave blank to use the backend component shelf-life rule.
+                    </span>
+                  </label>
+                </div>
+
+                {formError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger"
+                  >
+                    {formError}
+                  </div>
+                )}
+
+                <div className="flex flex-col-reverse gap-3 border-t border-outline pt-5 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowCreateForm(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    loading={createMutation.isPending}
+                    leftIcon={!createMutation.isPending ? <Plus className="size-4" /> : undefined}
+                  >
+                    Save blood unit
+                  </Button>
+                </div>
+              </form>
+            </section>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
