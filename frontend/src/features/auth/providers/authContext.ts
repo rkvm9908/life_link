@@ -1,3 +1,4 @@
+
 import { createContext } from "react";
 
 import type {
@@ -10,6 +11,7 @@ import type {
 export interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   isLoggingIn: boolean;
   isRegistering: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;

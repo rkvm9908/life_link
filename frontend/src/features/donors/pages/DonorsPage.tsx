@@ -1,3 +1,4 @@
+
 import "./DonorsPage.css";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -270,7 +271,96 @@ export function DonorsPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile donor cards */}
+            <div className="donors-mobile-list md:hidden">
+              {visibleDonors.map((donor) => (
+                <article key={donor.id} className="donor-mobile-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-base font-bold text-brand">
+                        {donor.user.full_name.charAt(0).toUpperCase()}
+                      </span>
+
+                      <div className="min-w-0">
+                        <h3 className="break-words font-semibold text-content">
+                          {donor.user.full_name}
+                        </h3>
+                        <p className="mt-1 break-all text-xs text-content-muted">
+                          {donor.user.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-soft px-2.5 py-2 text-sm font-bold text-brand">
+                      <Droplet className="size-3.5" />
+                      {donor.blood_group}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4">
+                    <div className="min-w-0">
+                      <p className="text-xs text-content-muted">Phone</p>
+                      <p className="mt-1 break-all text-sm font-medium text-content">
+                        {donor.user.phone || "—"}
+                      </p>
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-xs text-content-muted">Location</p>
+                      <p className="mt-1 flex items-center gap-1.5 break-words text-sm font-medium text-content">
+                        <MapPin className="size-3.5 shrink-0 text-content-muted" />
+                        {donor.city || "—"}
+                      </p>
+                      <p className="mt-1 pl-5 text-xs text-content-muted">
+                        {donor.pincode || "—"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-content-muted">Age</p>
+                      <p className="mt-1 text-sm font-medium text-content">
+                        {donor.age} years
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs text-content-muted">Weight</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-content">
+                        <Scale className="size-3.5 text-content-muted" />
+                        {donor.weight_kg} kg
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-outline pt-4">
+                    <Badge
+                      variant={donor.is_available ? "success" : "neutral"}
+                      dot
+                    >
+                      {donor.is_available ? "Available" : "Unavailable"}
+                    </Badge>
+
+                    <EligibilityBadge
+                      eligible={donor.is_eligible}
+                      reasons={donor.ineligible_reasons}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2 text-sm text-content-secondary">
+                    <CalendarCheck className="size-4 shrink-0 text-content-muted" />
+                    <span className="text-xs text-content-muted">
+                      Next eligible:
+                    </span>
+                    <span className="font-medium">
+                      {donor.next_eligible_date ?? "—"}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[1050px] text-left">
                 <thead className="bg-surface-muted/70">
                   <tr className="text-xs font-semibold uppercase tracking-wide text-content-muted">
@@ -364,6 +454,7 @@ export function DonorsPage() {
               </table>
             </div>
 
+            {/* Pagination */}
             <div className="flex flex-col gap-3 border-t border-outline px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p className="text-xs text-content-muted">
                 Page {filters.page} · {data?.count ?? 0} total donor records

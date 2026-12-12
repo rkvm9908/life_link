@@ -74,7 +74,7 @@
   color: var(--content-muted);
 }
 
-/* Table container */
+/* Desktop table */
 .donors-page .overflow-x-auto {
   scrollbar-width: thin;
   scrollbar-color: var(--outline) transparent;
@@ -139,6 +139,42 @@
   max-width: 100%;
 }
 
+/* Mobile donor cards */
+.donors-mobile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.donor-mobile-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--outline);
+  border-radius: 1rem;
+  background: var(--surface);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.donor-mobile-card:active {
+  transform: scale(0.99);
+}
+
+.donor-mobile-card > div {
+  min-width: 0;
+}
+
+.donor-mobile-card h3 {
+  overflow-wrap: anywhere;
+}
+
+.donor-mobile-card p {
+  overflow-wrap: anywhere;
+}
+
 /* Pagination footer */
 .donors-page table + div {
   background: color-mix(
@@ -182,17 +218,17 @@
     font-size: 16px;
   }
 
-  .donors-page table {
-    min-width: 1000px;
-  }
-
-  .donors-page tbody td {
-    padding-top: 0.9rem;
-    padding-bottom: 0.9rem;
-  }
-
   .donors-page button {
     min-height: 40px;
+  }
+
+  .donors-mobile-list {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .donor-mobile-card {
+    padding: 0.9rem;
   }
 }
 
@@ -201,8 +237,8 @@
     font-size: 0.94rem;
   }
 
-  .donors-page table {
-    min-width: 960px;
+  .donor-mobile-card {
+    padding: 0.8rem;
   }
 }
 

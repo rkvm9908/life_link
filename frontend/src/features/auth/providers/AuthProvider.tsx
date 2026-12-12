@@ -1,4 +1,6 @@
+
 import {
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -7,6 +9,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { authApi } from "../api/authApi";
 import { AuthContext } from "./authContext";
+import { tokenStore } from "../utils/tokenStore";
 
 import type {
   AuthUser,
@@ -20,6 +23,48 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  // Restore the login session after a browser refresh.
+  useEffect(() => {
+    let isMounted = true;
+
+    async function restoreSession() {
+      const refreshToken = tokenStore.getRefreshToken();
+
+      if (!refreshToken) {
+        if (isMounted) {
+          setUser(null);
+          setIsInitializing(false);
+        }
+        return;
+      }
+
+      try {
+        // If the access token is missing, the Axios interceptor
+        // automatically uses the saved refresh token.
+        const currentUser = await authApi.getCurrentUser();
+
+        if (isMounted) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (isMounted) {
+          setUser(null);
+        }
+      } finally {
+        if (isMounted) {
+          setIsInitializing(false);
+        }
+      }
+    }
+
+    void restoreSession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const {
     mutateAsync: loginAsync,
@@ -51,6 +96,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     () => ({
       user,
       isAuthenticated: user !== null,
+      isInitializing,
       isLoggingIn,
       isRegistering,
 
@@ -69,6 +115,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }),
     [
       user,
+      isInitializing,
       isLoggingIn,
       isRegistering,
       loginAsync,
